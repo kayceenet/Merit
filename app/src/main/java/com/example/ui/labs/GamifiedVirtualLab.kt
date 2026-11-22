@@ -60,9 +60,10 @@ fun GamifiedVirtualLab(
   lessonId: String,
   labType: PracticalLabType,
   modifier: Modifier = Modifier,
-  onRewardEarned: (xpDelta: Int, missionCompleted: Boolean) -> Unit = { _, _ -> },
+  onRewardEarned: (xpDelta: Int, roundIndex: Int, accuracyPct: Int, missionCompleted: Boolean) -> Unit = { _, _, _, _ -> },
 ) {
-  val rounds = remember(lessonId, labType) { GamifiedLabChallenges.roundsFor(labType) }
+  var replaySeed by remember(lessonId, labType) { mutableIntStateOf(0) }
+  val rounds = remember(lessonId, labType, replaySeed) { GamifiedLabChallenges.roundsFor(labType, replaySeed) }
   var roundIdx by remember(lessonId, labType) { mutableIntStateOf(0) }
   var xp by remember(lessonId, labType) { mutableIntStateOf(0) }
   var streak by remember(lessonId, labType) { mutableIntStateOf(0) }
@@ -207,6 +208,7 @@ fun GamifiedVirtualLab(
         )
         OutlinedButton(
           onClick = {
+            replaySeed += 1
             roundIdx = 0
             xp = 0
             streak = 0
@@ -224,10 +226,10 @@ fun GamifiedVirtualLab(
     }
 
     // 2. Active Round Workspace
-    var trialSubmitted by remember(lessonId, roundIdx) { mutableStateOf(false) }
-    var lastAccuracyPct by remember(lessonId, roundIdx) { mutableIntStateOf(0) }
-    var lastHitSuccess by remember(lessonId, roundIdx) { mutableStateOf(false) }
-    var earnedThisRound by remember(lessonId, roundIdx) { mutableIntStateOf(0) }
+    var trialSubmitted by remember(lessonId, roundIdx, replaySeed) { mutableStateOf(false) }
+    var lastAccuracyPct by remember(lessonId, roundIdx, replaySeed) { mutableIntStateOf(0) }
+    var lastHitSuccess by remember(lessonId, roundIdx, replaySeed) { mutableStateOf(false) }
+    var earnedThisRound by remember(lessonId, roundIdx, replaySeed) { mutableIntStateOf(0) }
 
     Column(
       modifier =
@@ -327,8 +329,8 @@ fun GamifiedVirtualLab(
 
       when (currentRound) {
         is GamifiedRound.SliderChallenge -> {
-          var p1 by remember(lessonId, roundIdx) { mutableFloatStateOf(currentRound.param1Initial) }
-          var p2 by remember(lessonId, roundIdx) { mutableFloatStateOf(currentRound.param2Initial) }
+          var p1 by remember(lessonId, roundIdx, replaySeed) { mutableFloatStateOf(currentRound.param1Initial) }
+          var p2 by remember(lessonId, roundIdx, replaySeed) { mutableFloatStateOf(currentRound.param2Initial) }
           val liveOutput = remember(p1, p2, currentRound) { currentRound.computeOutput(p1, p2) }
 
           TargetMeterGauge(
@@ -380,7 +382,7 @@ fun GamifiedVirtualLab(
                 xp += earnedThisRound
                 completedRounds += 1
                 trialSubmitted = true
-                onRewardEarned(earnedThisRound, completedRounds >= rounds.size)
+                onRewardEarned(earnedThisRound, roundIdx, accuracy, completedRounds >= rounds.size)
               },
               modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gamified_lab_submit"),
             ) {
@@ -391,8 +393,8 @@ fun GamifiedVirtualLab(
         }
 
         is GamifiedRound.ConsoleChallenge -> {
-          var selA by remember(lessonId, roundIdx) { mutableIntStateOf(0) }
-          var selB by remember(lessonId, roundIdx) { mutableIntStateOf(0) }
+          var selA by remember(lessonId, roundIdx, replaySeed) { mutableIntStateOf(0) }
+          var selB by remember(lessonId, roundIdx, replaySeed) { mutableIntStateOf(0) }
 
           Text(
             text = currentRound.controlALabel,
@@ -496,7 +498,7 @@ fun GamifiedVirtualLab(
                 xp += earnedThisRound
                 completedRounds += 1
                 trialSubmitted = true
-                onRewardEarned(earnedThisRound, completedRounds >= rounds.size)
+                onRewardEarned(earnedThisRound, roundIdx, lastAccuracyPct, completedRounds >= rounds.size)
               },
               modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gamified_lab_submit"),
             ) {

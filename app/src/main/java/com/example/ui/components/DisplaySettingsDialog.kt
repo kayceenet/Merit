@@ -69,6 +69,7 @@ fun DisplaySettingsDialog(
   onSetMasteryPassPercent: (Int) -> Unit = {},
   onSetDailyXpTarget: (Int) -> Unit = {},
   onSetSpacedReviewBatchSize: (Int) -> Unit = {},
+  onSetTtsSpeechRate: (Float) -> Unit = {},
   onExportBackup: (() -> Unit)? = null,
   onImportBackup: (() -> Unit)? = null,
   onOpenCloudSync: (() -> Unit)? = null,
@@ -413,6 +414,29 @@ fun DisplaySettingsDialog(
                 ),
             )
           }
+        }
+
+        Text(
+          text = "Voice Narration Speed (${themePreferences.ttsSpeechRate}×)",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          listOf(0.8f to "0.8× Slow", 0.96f to "0.96× Clear", 1.15f to "1.15× Fast", 1.3f to "1.3× Sprint")
+            .forEach { (rate, label) ->
+              val selected = kotlin.math.abs(themePreferences.ttsSpeechRate - rate) < 0.04f
+              FilterChip(
+                selected = selected,
+                onClick = { onSetTtsSpeechRate(rate) },
+                label = { Text(label) },
+                colors =
+                  FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                  ),
+                modifier = Modifier.testTag("dialog_tts_rate_$rate"),
+              )
+            }
         }
 
         if (onExportBackup != null || onImportBackup != null || onOpenCloudSync != null) {

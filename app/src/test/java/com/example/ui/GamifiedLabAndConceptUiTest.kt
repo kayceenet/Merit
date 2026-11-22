@@ -100,4 +100,28 @@ class GamifiedLabAndConceptUiTest {
     }
     composeTestRule.waitForIdle()
   }
+
+  @Test
+  fun `interactive english lab board and venn concept schematic render cleanly`() {
+    composeTestRule.setContent {
+      MeritPrepTheme(darkTheme = false, dynamicColor = false) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          PracticalLabWorkspace(
+            lessonId = "eng_14_stress_rhyme",
+            labType = PracticalLabType.ORAL_ENGLISH_STRESS,
+            labBrief = "Interactive phonology & word stress diagnostic studio",
+            externalResources = emptyList(),
+          )
+          ConceptSectionAnimationCard(
+            lessonId = "math_02_sets_logic",
+            sectionIndex = 0,
+            heading = "Venn Diagrams & Two-Set De Morgan Laws",
+            labType = PracticalLabType.SETS_VENN_LAB,
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("lab_mode_bench").assertIsDisplayed()
+  }
 }

@@ -35,6 +35,10 @@ service cloud.firestore {
       return val is timestamp && val <= request.time;
     }
 
+    function isValidNumber(val) {
+      return val is int || val is float;
+    }
+
     function isValidListItem(listVal, idx) {
       return listVal.size() <= idx || (listVal[idx] is string && listVal[idx].size() >= 1 && listVal[idx].size() <= 64);
     }
@@ -98,6 +102,63 @@ service cloud.firestore {
         isValidString(data.title, 1, 120) &&
         isValidString(data.content, 1, 2000) &&
         data.isBookmarked is bool &&
+        data.isDeleted is bool &&
+        (!('deletedAt' in data) || (data.deletedAt is int && data.deletedAt >= 0 && data.deletedAt <= 4102444800000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSpacedReviewCard(data, userId, cardKey) {
+      return data.userId == userId &&
+        data.questionId == cardKey &&
+        isValidString(data.subjectId, 1, 64) &&
+        isValidString(data.lessonId, 1, 128) &&
+        isValidString(data.topic, 1, 120) &&
+        isValidString(data.prompt, 1, 2000) &&
+        isValidString(data.answer, 1, 1000) &&
+        isValidString(data.explanation, 0, 4000) &&
+        data.intervalDays is int && data.intervalDays >= 1 && data.intervalDays <= 3650 &&
+        isValidNumber(data.easeFactor) && data.easeFactor >= 1.3 && data.easeFactor <= 4.0 &&
+        data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 1000 &&
+        data.dueAtMillis is int && data.dueAtMillis >= 0 &&
+        data.lastReviewedAtMillis is int && data.lastReviewedAtMillis >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaper2Attempt(data, userId, promptId) {
+      return data.userId == userId &&
+        data.promptId == promptId &&
+        isValidString(data.subjectId, 1, 64) &&
+        isValidString(data.topic, 1, 64) &&
+        isValidString(data.studentWorking, 0, 4000) &&
+        isValidString(data.checkedStepIndicesJson, 2, 512) &&
+        data.earnedMarks is int && data.earnedMarks >= 0 && data.earnedMarks <= 100 &&
+        data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 100 &&
+        data.earnedMarks <= data.totalMarks &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncState(data, userId) {
+      return data.userId == userId &&
+        isValidString(data.completedLabIdsJson, 2, 16384) &&
+        isValidStringList(data.placementPassedSubjects, 10) &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        data.themePalette in ['ROYAL_INDIGO', 'EMERALD_SCHOLAR', 'WARM_AMBER', 'OLED_HIGH_CONTRAST', 'CRIMSON_DISTINCTION'] &&
+        data.highContrastBoost is bool &&
+        data.useDynamicColor is bool &&
+        data.fontSizeScale in ['COMPACT', 'STANDARD', 'LARGE', 'EXTRA_LARGE'] &&
+        data.lineSpacingScale in ['COMPACT', 'STANDARD', 'RELAXED'] &&
+        data.boldEquations is bool &&
+        data.cbtSecondsPerQuestion is int && data.cbtSecondsPerQuestion >= 30 && data.cbtSecondsPerQuestion <= 120 &&
+        data.cbtAutoAdvance is bool &&
+        data.cbtShowCalculator is bool &&
+        data.shuffleOptionsOnRetry is bool &&
+        data.masteryPassPercent is int && data.masteryPassPercent >= 65 && data.masteryPassPercent <= 95 &&
+        data.dailyXpTarget is int && data.dailyXpTarget >= 50 && data.dailyXpTarget <= 500 &&
+        data.spacedReviewBatchSize is int && data.spacedReviewBatchSize >= 5 && data.spacedReviewBatchSize <= 30 &&
+        isValidNumber(data.ttsSpeechRate) && data.ttsSpeechRate >= 0.6 && data.ttsSpeechRate <= 1.5 &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -167,8 +228,8 @@ service cloud.firestore {
 
         allow create: if isOwner(userId) &&
           isValidId(noteId) &&
-          incoming().keys().hasAll(['userId', 'lessonId', 'subjectId', 'title', 'content', 'isBookmarked', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'lessonId', 'subjectId', 'title', 'content', 'isBookmarked', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasAll(['userId', 'lessonId', 'subjectId', 'title', 'content', 'isBookmarked', 'isDeleted', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'lessonId', 'subjectId', 'title', 'content', 'isBookmarked', 'isDeleted', 'deletedAt', 'createdAt', 'updatedAt']) &&
           isValidStudyNote(incoming(), userId);
 
         allow update: if isOwner(userId) &&
@@ -178,9 +239,106 @@ service cloud.firestore {
           incoming().lessonId == existing().lessonId &&
           incoming().subjectId == existing().subjectId &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'isBookmarked', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'isBookmarked', 'isDeleted', 'deletedAt', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /spacedReviewCards/{cardKey} {
+        allow get: if isOwner(userId) && isValidId(cardKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(cardKey) &&
+          incoming().keys().hasAll([
+            'userId', 'subjectId', 'lessonId', 'questionId', 'topic', 'prompt', 'answer', 'explanation',
+            'intervalDays', 'easeFactor', 'repetitions', 'dueAtMillis', 'lastReviewedAtMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'subjectId', 'lessonId', 'questionId', 'topic', 'prompt', 'answer', 'explanation',
+            'intervalDays', 'easeFactor', 'repetitions', 'dueAtMillis', 'lastReviewedAtMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSpacedReviewCard(incoming(), userId, cardKey);
+
+        allow update: if isOwner(userId) &&
+          isValidId(cardKey) &&
+          isValidSpacedReviewCard(incoming(), userId, cardKey) &&
+          incoming().userId == existing().userId &&
+          incoming().questionId == existing().questionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'subjectId', 'lessonId', 'topic', 'prompt', 'answer', 'explanation',
+            'intervalDays', 'easeFactor', 'repetitions', 'dueAtMillis', 'lastReviewedAtMillis', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(cardKey);
+      }
+
+      match /paper2Attempts/{promptId} {
+        allow get: if isOwner(userId) && isValidId(promptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(promptId) &&
+          incoming().keys().hasAll([
+            'userId', 'promptId', 'subjectId', 'topic', 'studentWorking',
+            'checkedStepIndicesJson', 'earnedMarks', 'totalMarks', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'promptId', 'subjectId', 'topic', 'studentWorking',
+            'checkedStepIndicesJson', 'earnedMarks', 'totalMarks', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPaper2Attempt(incoming(), userId, promptId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(promptId) &&
+          isValidPaper2Attempt(incoming(), userId, promptId) &&
+          incoming().userId == existing().userId &&
+          incoming().promptId == existing().promptId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'subjectId', 'topic', 'studentWorking', 'checkedStepIndicesJson', 'earnedMarks', 'totalMarks', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(promptId);
+      }
+
+      match /syncState/{stateId} {
+        allow get: if isOwner(userId) && stateId == 'preferences';
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          stateId == 'preferences' &&
+          incoming().keys().hasAll([
+            'userId', 'completedLabIdsJson', 'placementPassedSubjects', 'themeMode', 'themePalette',
+            'highContrastBoost', 'useDynamicColor', 'fontSizeScale', 'lineSpacingScale', 'boldEquations',
+            'cbtSecondsPerQuestion', 'cbtAutoAdvance', 'cbtShowCalculator', 'shuffleOptionsOnRetry',
+            'masteryPassPercent', 'dailyXpTarget', 'spacedReviewBatchSize', 'ttsSpeechRate',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'completedLabIdsJson', 'placementPassedSubjects', 'themeMode', 'themePalette',
+            'highContrastBoost', 'useDynamicColor', 'fontSizeScale', 'lineSpacingScale', 'boldEquations',
+            'cbtSecondsPerQuestion', 'cbtAutoAdvance', 'cbtShowCalculator', 'shuffleOptionsOnRetry',
+            'masteryPassPercent', 'dailyXpTarget', 'spacedReviewBatchSize', 'ttsSpeechRate',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidSyncState(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          stateId == 'preferences' &&
+          isValidSyncState(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedLabIdsJson', 'placementPassedSubjects', 'themeMode', 'themePalette',
+            'highContrastBoost', 'useDynamicColor', 'fontSizeScale', 'lineSpacingScale', 'boldEquations',
+            'cbtSecondsPerQuestion', 'cbtAutoAdvance', 'cbtShowCalculator', 'shuffleOptionsOnRetry',
+            'masteryPassPercent', 'dailyXpTarget', 'spacedReviewBatchSize', 'ttsSpeechRate',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && stateId == 'preferences';
       }
     }
   }

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.OutlinedFlag
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.StrikethroughS
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -59,12 +60,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.model.ActiveCbtSessionEntity
@@ -105,11 +108,13 @@ fun ExamSimulatorScreen(
   onStartUtmeCombo: (electives: List<String>, questionsPerSubject: Int, isFullUtme180: Boolean) -> Unit = { _, _, _ -> },
   onSwitchComboSubjectTab: (String) -> Unit = {},
   onSelectAnswer: (questionIndex: Int, optionIndex: Int) -> Unit,
+  onToggleEliminateOption: (questionIndex: Int, optionIndex: Int) -> Unit = { _, _ -> },
   onToggleFlag: (Int) -> Unit,
   onGoToQuestion: (Int) -> Unit,
   onNextQuestion: () -> Unit,
   onPreviousQuestion: () -> Unit,
   onTogglePauseTimer: () -> Unit,
+  onPauseAndExitCbt: () -> Unit = {},
   onSubmitExam: () -> Unit,
   onRetakeExam: () -> Unit,
   onResumeSavedCbt: () -> Unit = {},
@@ -135,6 +140,7 @@ fun ExamSimulatorScreen(
   var showCalculator by remember { mutableStateOf(false) }
   var showQuestionGrid by remember { mutableStateOf(false) }
   var showSubmitConfirm by remember { mutableStateOf(false) }
+  var showExitConfirm by remember { mutableStateOf(false) }
   var gridFilter by remember { mutableIntStateOf(0) }
 
   LaunchedEffect(initialSubjectId) {
@@ -660,7 +666,7 @@ fun ExamSimulatorScreen(
   }
 
       CbtExamStage.RUNNING -> {
-        BackHandler(onBack = onReturnToSetup)
+        BackHandler { showExitConfirm = true }
 
         val questions = cbtState.questions
         if (questions.isEmpty()) return@Box
@@ -812,12 +818,20 @@ fun ExamSimulatorScreen(
             }
           }
 
-          // CBT Question Navigator Grid
+          // CBT Question Navigator Grid (scoped to active UTME subject tab when in 4-Subject mode)
+          val visibleNavIndices =
+            if (cbtState.isUtmeComboMode && !cbtState.activeComboSubjectTab.isNullOrBlank()) {
+              questions.indices.filter { idx ->
+                cbtState.comboQuestionSubjects.getOrNull(idx) == cbtState.activeComboSubjectTab
+              }
+            } else {
+              questions.indices.toList()
+            }
           Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            questions.indices.forEach { i ->
+            visibleNavIndices.forEachIndexed { localIdx, i ->
               val answered = cbtState.selectedAnswers.containsKey(i)
               val flagged = i in cbtState.flaggedQuestions
               val active = i == currentIndex
@@ -852,7 +866,7 @@ fun ExamSimulatorScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Text(
-                  text = "${i + 1}",
+                  text = if (cbtState.isUtmeComboMode) "${localIdx + 1}" else "${i + 1}",
                   style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                   color = pillText,
                   fontWeight = FontWeight.Bold,
@@ -956,11 +970,14 @@ fun ExamSimulatorScreen(
                   )
                 }
 
+                val eliminatedForQuestion = cbtState.eliminatedOptions[currentIndex].orEmpty()
                 question.options.forEachIndexed { optIdx, optText ->
                   val chosen = cbtState.selectedAnswers[currentIndex] == optIdx
+                  val isEliminated = optIdx in eliminatedForQuestion && !chosen
                   Row(
                     modifier =
                       Modifier.fillMaxWidth()
+                        .alpha(if (isEliminated) 0.48f else 1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                           if (chosen) MaterialTheme.colorScheme.primaryContainer
@@ -974,7 +991,7 @@ fun ExamSimulatorScreen(
                         )
                         .clickable { onSelectAnswer(currentIndex, optIdx) }
                         .testTag("cbt_option_$optIdx")
-                        .padding(14.dp),
+                        .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                   ) {
@@ -999,12 +1016,34 @@ fun ExamSimulatorScreen(
                     }
                     ScientificText(
                       text = optText,
-                      style = MaterialTheme.typography.bodyLarge,
+                      style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                          textDecoration =
+                            if (isEliminated) TextDecoration.LineThrough else TextDecoration.None
+                        ),
                       color =
                         if (chosen) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onSurface,
                       fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                      modifier = Modifier.weight(1f),
                     )
+                    IconButton(
+                      onClick = { onToggleEliminateOption(currentIndex, optIdx) },
+                      modifier =
+                        Modifier.minimumInteractiveComponentSize()
+                          .testTag("cbt_eliminate_$optIdx"),
+                    ) {
+                      Icon(
+                        imageVector = Icons.Filled.StrikethroughS,
+                        contentDescription =
+                          if (isEliminated) "Restore option ${'A' + optIdx}"
+                          else "Eliminate option ${'A' + optIdx}",
+                        tint =
+                          if (isEliminated) MaterialTheme.colorScheme.error
+                          else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                      )
+                    }
                   }
                 }
               }
@@ -1214,6 +1253,54 @@ fun ExamSimulatorScreen(
             }
           }
           TextButton(onClick = { showSubmitConfirm = false }) { Text("Cancel") }
+        }
+      },
+    )
+  }
+
+  if (showExitConfirm && cbtState.stage == CbtExamStage.RUNNING) {
+    val total = cbtState.questions.size
+    val answered = cbtState.selectedAnswers.size
+    AlertDialog(
+      onDismissRequest = { showExitConfirm = false },
+      title = { Text("Leave Timed CBT Mock?", fontWeight = FontWeight.Bold) },
+      text = {
+        Text(
+          "You have answered $answered of $total questions. Pause and save your progress to resume later, submit now for grading, or discard this paper.",
+          style = MaterialTheme.typography.bodyMedium,
+        )
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            showExitConfirm = false
+            onPauseAndExitCbt()
+          },
+          modifier = Modifier.testTag("pause_save_cbt_button"),
+        ) {
+          Text("Pause & Save")
+        }
+      },
+      dismissButton = {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+          TextButton(
+            onClick = {
+              showExitConfirm = false
+              onSubmitExam()
+            },
+            modifier = Modifier.testTag("exit_submit_cbt_button"),
+          ) {
+            Text("Submit Now")
+          }
+          TextButton(
+            onClick = {
+              showExitConfirm = false
+              onReturnToSetup()
+            },
+            modifier = Modifier.testTag("exit_discard_cbt_button"),
+          ) {
+            Text("Discard", color = MaterialTheme.colorScheme.error)
+          }
         }
       },
     )

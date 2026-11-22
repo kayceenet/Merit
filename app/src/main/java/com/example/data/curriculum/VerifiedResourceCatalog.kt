@@ -37,7 +37,7 @@ object VerifiedResourceCatalog {
             title = "Mechanics & Vectors Reference",
             provider = "HyperPhysics (GSU)",
             kind = "Equation & Concept Map",
-            url = "http://hyperphysics.phy-astr.gsu.edu/",
+            url = "https://hyperphysics.phy-astr.gsu.edu/hbase/hframe.html",
             description = "Structured vector resolution, units, and mechanics reference sheets.",
           ),
         ),
@@ -187,7 +187,7 @@ object VerifiedResourceCatalog {
             title = "Electromagnetism & AC Concept Guide",
             provider = "HyperPhysics (GSU)",
             kind = "Equation & Concept Map",
-            url = "http://hyperphysics.phy-astr.gsu.edu/",
+            url = "https://hyperphysics.phy-astr.gsu.edu/hbase/emcon.html",
             description = "Reference guides for Lenz's law, transformer efficiency, and RLC impedance.",
           ),
         ),
@@ -626,6 +626,142 @@ object VerifiedResourceCatalog {
             description = "Interactive Earth-system nutrient cycles showing Nitrogen and Carbon flows.",
           ),
         ),
+
+      // Use of English
+      PracticalLabType.PARTS_CLAUSES_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "Parts of Speech, Phrases & Clauses",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Identify noun, adjectival, and adverbial clauses plus eliminate dangling modifiers cleanly.",
+          ),
+          VerifiedExternalResource(
+            title = "Academic Grammar & Sentence Structure",
+            provider = "MIT OpenCourseWare",
+            kind = "Structured Course Guide",
+            url = "https://ocw.mit.edu",
+            description = "Analyze syntactic subordination, sentence mechanics, and punctuation boundaries.",
+          ),
+        ),
+      PracticalLabType.SYNTAX_LEXIS_STUDIO to
+        listOf(
+          VerifiedExternalResource(
+            title = "Agreement, Conditionals & Question Tags",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Practice subject-verb concord across parentheticals, conditional verb sequences, and question tags.",
+          ),
+        ),
+      PracticalLabType.LEXIS_IDIOMS_REGISTER_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "Context Clues, Idioms & Domain Registers",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Strengthen synonym/antonym discrimination, prepositional collocations, and technical cloze diction.",
+          ),
+        ),
+      PracticalLabType.ORAL_ENGLISH_STRESS to
+        listOf(
+          VerifiedExternalResource(
+            title = "English Word Stress & Intonation Overview",
+            provider = "Wikimedia Commons",
+            kind = "Phonetics Visual Guide",
+            url = "https://commons.wikimedia.org",
+            description = "Reference primary stress placement patterns across noun-verb twins and Latinate suffixes.",
+          ),
+          VerifiedExternalResource(
+            title = "MIT Rhetoric & Oral Emphasis Notes",
+            provider = "MIT OpenCourseWare",
+            kind = "Structured Course Guide",
+            url = "https://ocw.mit.edu",
+            description = "Examine contrastive emphatic focus and clear spoken stress articulation.",
+          ),
+        ),
+      PracticalLabType.PHONETICS_CONSONANTS_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "International Phonetic Alphabet (IPA) Charts",
+            provider = "Wikimedia Commons",
+            kind = "Phonetics Visual Chart",
+            url = "https://commons.wikimedia.org",
+            description = "Inspect RP English monophthong vowels, diphthongs, and voiced/voiceless consonant articulation.",
+          ),
+        ),
+      PracticalLabType.COMPREHENSION_ESSAY_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "Analytical Reading, Summary & Rhetoric",
+            provider = "MIT OpenCourseWare",
+            kind = "Structured Course Guide",
+            url = "https://ocw.mit.edu",
+            description = "Develop concise own-word paraphrasing, argumentative persuasion, and formal letter conventions.",
+          ),
+          VerifiedExternalResource(
+            title = "Reading Comprehension Strategies",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Identify tone, figurative devices, and contextual synonyms in unseen passages.",
+          ),
+        ),
+
+      // Economics & Government
+      PracticalLabType.ECONOMICS_ELASTICITY_MARKET_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "Desmos Demand, Supply & Equilibrium Plotter",
+            provider = "Desmos",
+            kind = "Interactive Graphing Tool",
+            url = "https://www.desmos.com/calculator",
+            description = "Visualize linear market clearing, price elasticity revenue zones, and indirect tax wedges.",
+          ),
+          VerifiedExternalResource(
+            title = "Microeconomics: Elasticity & Market Structures",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Master PED/YED/XED formulas, short-run cost curves, and perfect competition vs monopoly.",
+          ),
+        ),
+      PracticalLabType.ECONOMICS_MACRO_POLICY_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "Macroeconomics, GDP & Monetary Policy",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Explore circular income multipliers, central bank reserve ratios, inflation control, and trade balances.",
+          ),
+          VerifiedExternalResource(
+            title = "GeoGebra Economic Growth & Multiplier Curves",
+            provider = "GeoGebra",
+            kind = "Interactive Modeling Tool",
+            url = "https://www.geogebra.org",
+            description = "Model Keynesian expenditure multipliers and comparative advantage production frontiers.",
+          ),
+        ),
+      PracticalLabType.GOVERNMENT_ORGANS_FEDERALISM_LAB to
+        listOf(
+          VerifiedExternalResource(
+            title = "Constitutional Government & Separation of Powers",
+            provider = "Khan Academy",
+            kind = "Structured Study Guide",
+            url = "https://www.khanacademy.org",
+            description = "Examine federalism power lists, executive-legislative-judicial checks, and electoral representation.",
+          ),
+          VerifiedExternalResource(
+            title = "MIT Political Institutions & Public Policy",
+            provider = "MIT OpenCourseWare",
+            kind = "Structured Course Guide",
+            url = "https://ocw.mit.edu",
+            description = "Structured readings on constitutional governance, civil service administration, and international diplomacy.",
+          ),
+        ),
     )
 
   private val bySubject: Map<String, List<VerifiedExternalResource>> =
@@ -643,7 +779,7 @@ object VerifiedResourceCatalog {
             title = "HyperPhysics Illustrated Equations",
             provider = "HyperPhysics (GSU)",
             kind = "Quick Reference",
-            url = "http://hyperphysics.phy-astr.gsu.edu/",
+            url = "https://hyperphysics.phy-astr.gsu.edu/hbase/hframe.html",
             description = "Interlinked formula calculators and conceptual flowcharts across every Physics branch.",
           ),
         ),

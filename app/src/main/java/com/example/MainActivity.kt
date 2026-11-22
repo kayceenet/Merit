@@ -90,6 +90,7 @@ import com.example.data.curriculum.CurriculumProgression
 import com.example.data.curriculum.Lesson
 import com.example.data.local.ThemeMode
 import com.example.data.model.UserProfile
+import com.example.data.remote.MeritPrepCloudSync
 import com.example.data.repository.MeritPrepRepository
 import com.example.ui.components.AcademyMenuSheet
 import com.example.ui.components.DisplaySettingsDialog
@@ -127,7 +128,13 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     setContent {
-      MeritPrepAppRoot()
+      val authUser by
+        remember { MeritPrepCloudSync.observeAuthState() }
+          .collectAsStateWithLifecycle(initialValue = MeritPrepCloudSync.currentGoogleUser())
+      MeritPrepAppRoot(
+        currentUserId = authUser?.uid ?: UserProfile.DEFAULT_PROFILE_ID,
+        displayName = authUser?.displayName ?: "Scholar",
+      )
     }
   }
 }
@@ -200,6 +207,8 @@ private fun MeritPrepAppShell(
   val allReviewCards by viewModel.allReviewCards.collectAsStateWithLifecycle()
   val signedInGoogleUser by viewModel.signedInGoogleUser.collectAsStateWithLifecycle()
   val isCloudSyncing by viewModel.isCloudSyncing.collectAsStateWithLifecycle()
+  val lessonQuizSessions by viewModel.lessonQuizSessions.collectAsStateWithLifecycle()
+  val microDrillSelections by viewModel.microDrillSelections.collectAsStateWithLifecycle()
 
   val profile = (profileState as? UiState.Success)?.data
   val progressList = (progressState as? UiState.Success)?.data ?: emptyList()
@@ -314,6 +323,25 @@ private fun MeritPrepAppShell(
         nextLesson = nextLesson,
         themePreferences = themePreferences,
         dueReviewsCount = dueReviewCards.size,
+        quizSession =
+          lessonQuizSessions[openLesson.id]
+            ?: remember(openLesson.id, openLesson.exercises) {
+              viewModel.ensureLessonQuizSession(openLesson.id, openLesson.exercises)
+            },
+        microDrillSelections = microDrillSelections,
+        onSelectQuizAnswer = { qId, optIdx ->
+          viewModel.selectInlineQuizAnswer(openLesson.id, qId, optIdx)
+        },
+        onToggleQuizHint = { qId -> viewModel.toggleInlineQuizHint(openLesson.id, qId) },
+        onSubmitQuiz = {
+          viewModel.markInlineQuizSubmitted(openLesson.id, openLesson.exercises.size)
+        },
+        onRetryQuiz = {
+          viewModel.resetInlineQuizForRetry(openLesson.id, openLesson.exercises)
+        },
+        onSelectMicroDrillOption = { sectionIdx, drillIdx, optIdx ->
+          viewModel.selectMicroDrillOption(openLesson.id, sectionIdx, drillIdx, optIdx)
+        },
         onSetThemeMode = viewModel::setThemeMode,
         onSetThemePalette = viewModel::setThemePalette,
         onSetHighContrastBoost = viewModel::setHighContrastBoost,
@@ -321,6 +349,7 @@ private fun MeritPrepAppShell(
         onSetFontSizeScale = viewModel::setFontSizeScale,
         onSetLineSpacingScale = viewModel::setLineSpacingScale,
         onSetBoldEquations = viewModel::setBoldEquations,
+        onSetTtsSpeechRate = viewModel::setTtsSpeechRate,
         onOpenMenu = { showMenuSheet = true },
         onBack = { activeLesson = null },
         onMarkPillarComplete = { pillar, score ->
@@ -329,8 +358,8 @@ private fun MeritPrepAppShell(
         onSaveNote = { title, content ->
           viewModel.createStudyNote(openLesson.id, openLesson.subjectId, title, content, true)
         },
-        onEarnLabXp = { xpDelta, _ ->
-          viewModel.awardGamifiedLabXp(openLesson.id, xpDelta)
+        onEarnLabXp = { xpDelta, roundIndex, accuracyPct, _ ->
+          viewModel.awardGamifiedLabXp(openLesson.id, xpDelta, roundIndex, accuracyPct)
         },
         onOpenNextLesson = { upcoming -> activeLesson = upcoming },
       )
@@ -340,7 +369,6 @@ private fun MeritPrepAppShell(
 
         Scaffold(
           containerColor = MaterialTheme.colorScheme.background,
-          snackbarHost = { SnackbarHost(snackbarHostState) },
           bottomBar = {
             if (!useRail) {
               StudioDockedBottomBar(
@@ -409,6 +437,8 @@ private fun MeritPrepAppShell(
                   },
                   onOpenExamLab = { subjectId ->
                     selectedExamSubjectId = subjectId
+                    examLabMode = ExamLabMode.SINGLE_CBT
+                    examLabModeNonce++
                     activeTab = TopTab.EXAMS
                   },
                   onOpenUtmeCombo = {
@@ -446,7 +476,8 @@ private fun MeritPrepAppShell(
                     examLabModeNonce++
                     activeTab = TopTab.EXAMS
                   },
-                  onOpenPaper2Lab = {
+                  onOpenPaper2Lab = { subjectId ->
+                    selectedExamSubjectId = subjectId
                     examLabMode = ExamLabMode.PAPER_2
                     examLabModeNonce++
                     activeTab = TopTab.EXAMS
@@ -476,11 +507,13 @@ private fun MeritPrepAppShell(
                   },
                   onSwitchComboSubjectTab = viewModel::switchComboSubjectTab,
                   onSelectAnswer = viewModel::selectCbtAnswer,
+                  onToggleEliminateOption = viewModel::toggleEliminateCbtOption,
                   onToggleFlag = viewModel::toggleFlagCbtQuestion,
                   onGoToQuestion = viewModel::goToCbtQuestion,
                   onNextQuestion = viewModel::nextCbtQuestion,
                   onPreviousQuestion = viewModel::previousCbtQuestion,
                   onTogglePauseTimer = viewModel::togglePauseCbtTimer,
+                  onPauseAndExitCbt = viewModel::pauseAndExitCbtExam,
                   onSubmitExam = viewModel::submitCbtExam,
                   onRetakeExam = viewModel::retakeLastMock,
                   onResumeSavedCbt = viewModel::resumeSavedCbtExam,
@@ -528,6 +561,8 @@ private fun MeritPrepAppShell(
                   onOpenMenu = { showMenuSheet = true },
                   onPracticeWeakSubject = { subjectId ->
                     selectedExamSubjectId = subjectId
+                    examLabMode = ExamLabMode.SINGLE_CBT
+                    examLabModeNonce++
                     activeTab = TopTab.EXAMS
                   },
                   onUpdateGoal = { name, exam, score -> viewModel.updateGoal(name, exam, score) },
@@ -645,6 +680,7 @@ private fun MeritPrepAppShell(
         onSetMasteryPassPercent = viewModel::setMasteryPassPercent,
         onSetDailyXpTarget = viewModel::setDailyXpTarget,
         onSetSpacedReviewBatchSize = viewModel::setSpacedReviewBatchSize,
+        onSetTtsSpeechRate = viewModel::setTtsSpeechRate,
         onExportBackup = {
           showSettingsPortal = false
           exportBackupLauncher.launch("meritprep_backup.json")
@@ -679,6 +715,14 @@ private fun MeritPrepAppShell(
         onDismiss = { showPlacementDialog = false },
       )
     }
+
+    SnackbarHost(
+      hostState = snackbarHostState,
+      modifier =
+        Modifier.align(Alignment.BottomCenter)
+          .navigationBarsPadding()
+          .padding(bottom = if (openLesson != null) 74.dp else 82.dp, start = 12.dp, end = 12.dp),
+    )
   }
 }
 

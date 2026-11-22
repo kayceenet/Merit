@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -66,6 +67,7 @@ data class ThemePreferences(
   val masteryPassPercent: Int = 80,
   val dailyXpTarget: Int = 100,
   val spacedReviewBatchSize: Int = 10,
+  val ttsSpeechRate: Float = 0.96f,
 )
 
 data class CachedExamResultSnapshot(
@@ -128,6 +130,7 @@ class OfflinePreferencesRepository(private val dataStore: DataStore<Preferences>
         masteryPassPercent = (prefs[KEY_MASTERY_PASS_PERCENT] ?: 80).coerceIn(65, 95),
         dailyXpTarget = (prefs[KEY_DAILY_XP_TARGET] ?: 100).coerceIn(50, 500),
         spacedReviewBatchSize = (prefs[KEY_SPACED_REVIEW_BATCH_SIZE] ?: 10).coerceIn(5, 30),
+        ttsSpeechRate = (prefs[KEY_TTS_SPEECH_RATE] ?: 0.96f).coerceIn(0.6f, 1.5f),
       )
     }
 
@@ -214,6 +217,10 @@ class OfflinePreferencesRepository(private val dataStore: DataStore<Preferences>
     dataStore.edit { prefs -> prefs[KEY_SPACED_REVIEW_BATCH_SIZE] = batchSize.coerceIn(5, 30) }
   }
 
+  suspend fun setTtsSpeechRate(rate: Float) {
+    dataStore.edit { prefs -> prefs[KEY_TTS_SPEECH_RATE] = rate.coerceIn(0.6f, 1.5f) }
+  }
+
   suspend fun getCurriculumVersion(): Int = dataStore.data.first()[KEY_CURRICULUM_VERSION] ?: 0
 
   suspend fun setCurriculumVersion(version: Int) {
@@ -271,6 +278,13 @@ class OfflinePreferencesRepository(private val dataStore: DataStore<Preferences>
       prefs[KEY_COMPLETED_LAB_IDS] = current
     }
     return newlyAdded
+  }
+
+  suspend fun syncCompletedLabs(labKeys: Set<String>) {
+    dataStore.edit { prefs ->
+      val merged = (prefs[KEY_COMPLETED_LAB_IDS] ?: emptySet()) + labKeys
+      prefs[KEY_COMPLETED_LAB_IDS] = merged
+    }
   }
 
   suspend fun recordLessonSnapshot(
@@ -371,6 +385,7 @@ class OfflinePreferencesRepository(private val dataStore: DataStore<Preferences>
     val KEY_MASTERY_PASS_PERCENT = intPreferencesKey("mastery_pass_percent")
     val KEY_DAILY_XP_TARGET = intPreferencesKey("daily_xp_target")
     val KEY_SPACED_REVIEW_BATCH_SIZE = intPreferencesKey("spaced_review_batch_size")
+    val KEY_TTS_SPEECH_RATE = floatPreferencesKey("tts_speech_rate")
     val KEY_COMPLETED_LESSON_IDS = stringSetPreferencesKey("completed_lesson_ids")
     val KEY_PLACEMENT_PASSED_SUBJECTS = stringSetPreferencesKey("placement_passed_subjects")
     val KEY_COMPLETED_LAB_IDS = stringSetPreferencesKey("completed_lab_ids")

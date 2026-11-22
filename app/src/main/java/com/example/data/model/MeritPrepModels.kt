@@ -60,6 +60,16 @@ data class StudyNote(
   val isBookmarked: Boolean = false,
   val createdAt: Long = System.currentTimeMillis(),
   val updatedAt: Long = System.currentTimeMillis(),
+  val isDeleted: Boolean = false,
+  val deletedAt: Long? = null,
+)
+
+@Entity(tableName = "claimed_xp_events")
+data class ClaimedXpEventEntity(
+  @PrimaryKey val key: String,
+  val userId: String = UserProfile.DEFAULT_PROFILE_ID,
+  val awardAmount: Long = 0L,
+  val claimedAtMillis: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "learning_modules")

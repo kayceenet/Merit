@@ -28,6 +28,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.curriculum.PracticalLabType
@@ -84,6 +87,23 @@ private fun ElasticityMarketSimulatorLab() {
           .clip(RoundedCornerShape(12.dp))
           .background(MaterialTheme.colorScheme.background)
           .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+          .pointerInput(Unit) {
+            detectTapGestures { pos ->
+              val xFrac = (pos.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              val yFrac = (1f - pos.y / size.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              pedAbs = (0.2f + xFrac * 2.3f).coerceIn(0.2f, 2.5f)
+              exciseTax = (yFrac * 50f).coerceIn(0f, 50f)
+            }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val xFrac = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              val yFrac = (1f - change.position.y / size.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              pedAbs = (0.2f + xFrac * 2.3f).coerceIn(0.2f, 2.5f)
+              exciseTax = (yFrac * 50f).coerceIn(0f, 50f)
+            }
+          }
           .padding(12.dp)
     ) {
       val w = size.width
@@ -109,6 +129,7 @@ private fun ElasticityMarketSimulatorLab() {
         cap = StrokeCap.Round,
       )
     }
+    Text("Tip: Drag horizontally on the market graph to vary |PED| or vertically to shift tax S₁.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     LabeledLabSlider(
       label = "Price Elasticity |PED| (Low = Necessity, High = Close Substitutes)",

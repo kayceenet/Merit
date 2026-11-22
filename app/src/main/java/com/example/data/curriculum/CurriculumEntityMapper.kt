@@ -50,7 +50,7 @@ object CurriculumEntityMapper {
   fun buildPastQuestionEntities(): List<PastQuestionEntity> =
     CurriculumCatalog.tracks.flatMap { track ->
       val extra = ExpandedPastQuestionBank.extraBySubject[track.id].orEmpty()
-      val combined = (track.pastQuestions + extra + track.allLessons.flatMap { it.exercises }).distinctBy { it.id }
+      val combined = (track.pastQuestions + extra).distinctBy { it.id }
       combined.mapIndexed { idx, raw ->
         val q = AcademyCurriculumEnricher.sanitizeQuestion(raw, idx)
         PastQuestionEntity(

@@ -44,6 +44,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+data class LessonQuizSessionState(
+  val selectedAnswers: Map<String, Int> = emptyMap(),
+  val hintShown: Map<String, Boolean> = emptyMap(),
+  val submitted: Boolean = false,
+  val attemptCount: Int = 0,
+  val retryNonce: Int = 0,
+  val seenIds: Set<String> = emptySet(),
+  val lastRoundIds: Set<String> = emptySet(),
+  val activeQuestions: List<PracticeQuestion> = emptyList(),
+)
+
 sealed interface UiState<out T> {
   data object Loading : UiState<Nothing>
   data class Success<T>(val data: T) : UiState<T>
@@ -68,6 +79,13 @@ class MeritPrepViewModel(
   private val _isCloudSyncing = MutableStateFlow(false)
   val isCloudSyncing: StateFlow<Boolean> = _isCloudSyncing.asStateFlow()
 
+  private val _lessonQuizSessions = MutableStateFlow<Map<String, LessonQuizSessionState>>(emptyMap())
+  val lessonQuizSessions: StateFlow<Map<String, LessonQuizSessionState>> =
+    _lessonQuizSessions.asStateFlow()
+
+  private val _microDrillSelections = MutableStateFlow<Map<String, Int>>(emptyMap())
+  val microDrillSelections: StateFlow<Map<String, Int>> = _microDrillSelections.asStateFlow()
+
   private var examTimerJob: Job? = null
   private val seenCbtIdsByTrack = mutableMapOf<String, MutableSet<String>>()
   private val lastCbtRoundIdsByTrack = mutableMapOf<String, Set<String>>()
@@ -75,6 +93,7 @@ class MeritPrepViewModel(
   init {
     viewModelScope.launch {
       repository.seedCurriculumIfNeeded()
+      repository.migrateLocalScholarToSignedInUser(currentUserId, initialDisplayName)
       repository.ensureProfile(currentUserId, initialDisplayName)
     }
   }
@@ -288,6 +307,91 @@ class MeritPrepViewModel(
     viewModelScope.launch { repository.setSpacedReviewBatchSize(batchSize) }
   }
 
+  fun setTtsSpeechRate(rate: Float) {
+    viewModelScope.launch { repository.setTtsSpeechRate(rate) }
+  }
+
+  // --- Classroom Quiz & Micro-Drill Persistence Across Tab Switches ---
+
+  fun ensureLessonQuizSession(lessonId: String, pool: List<PracticeQuestion>): LessonQuizSessionState {
+    val existing = _lessonQuizSessions.value[lessonId]
+    if (existing != null && existing.activeQuestions.isNotEmpty()) {
+      return existing
+    }
+    val batchSize = minOf(5, pool.size).coerceAtLeast(1)
+    val prepared =
+      QuestionShuffler.prepareFreshQuestionSet(
+        pool = pool,
+        count = batchSize,
+        previouslySeenIds = existing?.seenIds.orEmpty(),
+        lastRoundIds = existing?.lastRoundIds.orEmpty(),
+      )
+    val created = (existing ?: LessonQuizSessionState()).copy(activeQuestions = prepared)
+    _lessonQuizSessions.update { it + (lessonId to created) }
+    return created
+  }
+
+  fun selectInlineQuizAnswer(lessonId: String, questionId: String, optionIndex: Int) {
+    _lessonQuizSessions.update { map ->
+      val cur = map[lessonId] ?: return@update map
+      if (cur.submitted) return@update map
+      map + (lessonId to cur.copy(selectedAnswers = cur.selectedAnswers + (questionId to optionIndex)))
+    }
+  }
+
+  fun toggleInlineQuizHint(lessonId: String, questionId: String) {
+    _lessonQuizSessions.update { map ->
+      val cur = map[lessonId] ?: return@update map
+      val prev = cur.hintShown[questionId] ?: false
+      map + (lessonId to cur.copy(hintShown = cur.hintShown + (questionId to !prev)))
+    }
+  }
+
+  fun markInlineQuizSubmitted(lessonId: String, totalPoolSize: Int) {
+    _lessonQuizSessions.update { map ->
+      val cur = map[lessonId] ?: return@update map
+      val roundIds = cur.activeQuestions.map { it.id }.toSet()
+      val updatedSeen = cur.seenIds + roundIds
+      val nextSeen = if (updatedSeen.size >= totalPoolSize) roundIds else updatedSeen
+      map +
+        (lessonId to
+          cur.copy(
+            submitted = true,
+            attemptCount = cur.attemptCount + 1,
+            seenIds = nextSeen,
+            lastRoundIds = roundIds,
+          ))
+    }
+  }
+
+  fun resetInlineQuizForRetry(lessonId: String, pool: List<PracticeQuestion>) {
+    _lessonQuizSessions.update { map ->
+      val cur = map[lessonId] ?: LessonQuizSessionState()
+      val batchSize = minOf(5, pool.size).coerceAtLeast(1)
+      val prepared =
+        QuestionShuffler.prepareFreshQuestionSet(
+          pool = pool,
+          count = batchSize,
+          previouslySeenIds = cur.seenIds,
+          lastRoundIds = cur.lastRoundIds,
+        )
+      map +
+        (lessonId to
+          cur.copy(
+            selectedAnswers = emptyMap(),
+            hintShown = emptyMap(),
+            submitted = false,
+            retryNonce = cur.retryNonce + 1,
+            activeQuestions = prepared,
+          ))
+    }
+  }
+
+  fun selectMicroDrillOption(lessonId: String, sectionIndex: Int, drillIndex: Int, optionIndex: Int) {
+    val key = "${lessonId}_${sectionIndex}_$drillIndex"
+    _microDrillSelections.update { it + (key to optionIndex) }
+  }
+
   // --- Spaced Repetition & Placement ---
 
   fun rateSpacedReviewCard(cardId: String, quality: Int) {
@@ -316,12 +420,32 @@ class MeritPrepViewModel(
     }
   }
 
-  fun awardGamifiedLabXp(lessonId: String, xpDelta: Int) {
+  fun awardGamifiedLabXp(
+    lessonId: String,
+    xpDelta: Int,
+    roundIndex: Int = 0,
+    accuracyPct: Int = 100,
+  ) {
     val safeXp = xpDelta.toLong().coerceIn(0L, 120L)
     if (safeXp <= 0L) return
     viewModelScope.launch {
-      repository.recordCompletedLab(currentUserId, lessonId, safeXp)
-      _statusMessage.value = "Lab challenge completed (+${safeXp} XP)"
+      val res =
+        repository.awardGamifiedLabXp(
+          userId = currentUserId,
+          lessonId = lessonId,
+          roundIndex = roundIndex,
+          accuracyPct = accuracyPct,
+          xpDelta = safeXp,
+        )
+      val awarded = res.getOrDefault(false)
+      if (awarded) {
+        repository.recordCompletedLab(currentUserId, lessonId, xpDelta = 0L)
+        _statusMessage.value = "Lab challenge completed (+${safeXp} XP)"
+      } else if (accuracyPct < 60) {
+        _statusMessage.value = "Reach 60%+ precision to claim lab XP"
+      } else {
+        _statusMessage.value = "Round XP already claimed for this lab mission"
+      }
     }
   }
 
@@ -335,6 +459,7 @@ class MeritPrepViewModel(
     maxMarks: Int,
   ) {
     viewModelScope.launch {
+      val trimmedWorking = studentWorking.trim()
       val res =
         repository.savePaper2Attempt(
           userId = currentUserId,
@@ -347,8 +472,12 @@ class MeritPrepViewModel(
           maxMarks = maxMarks,
         )
       _statusMessage.value =
-        if (res.isSuccess) "Paper 2 working & score saved ($earnedMarks/$maxMarks)"
-        else "Could not save Paper 2 attempt"
+        when {
+          res.isFailure -> "Could not save Paper 2 attempt"
+          earnedMarks > 0 && trimmedWorking.length < 15 ->
+            "Score saved ($earnedMarks/$maxMarks) — add ≥15 chars of working to earn Paper 2 XP"
+          else -> "Paper 2 working & score saved ($earnedMarks/$maxMarks)"
+        }
     }
   }
 
@@ -504,26 +633,9 @@ class MeritPrepViewModel(
             previouslySeenIds = seen,
             lastRoundIds = lastRound,
           )
-        val pickedIds = pickedJamb.map { it.id }.toMutableSet()
-        val extraNeeded = (targetCount - pickedJamb.size).coerceAtLeast(0)
-        val toppedUp =
-          if (extraNeeded > 0) {
-            val allPool =
-              repository.fetchPastQuestionsForCbt(subId, "ALL").filter { it.id !in pickedIds }
-            val extra =
-              QuestionShuffler.prepareFreshQuestionSet(
-                pool = allPool,
-                count = minOf(extraNeeded, allPool.size),
-                previouslySeenIds = seen,
-                lastRoundIds = lastRound,
-              )
-            pickedJamb + extra
-          } else {
-            pickedJamb
-          }
-        seen.addAll(toppedUp.map { it.id })
-        lastCbtRoundIdsByTrack[trackKey] = toppedUp.map { it.id }.toSet()
-        toppedUp.forEach { q ->
+        seen.addAll(pickedJamb.map { it.id })
+        lastCbtRoundIdsByTrack[trackKey] = pickedJamb.map { it.id }.toSet()
+        pickedJamb.forEach { q ->
           combinedQuestions += q
           questionSubjectIds += subId
         }
@@ -640,6 +752,10 @@ class MeritPrepViewModel(
             )
           }
 
+          if (nextElapsed % 5 == 0) {
+            persistActiveCbtSession()
+          }
+
           if (nextRemaining <= 0) {
             submitCbtExam()
             break
@@ -736,9 +852,38 @@ class MeritPrepViewModel(
     persistActiveCbtSession()
   }
 
+  fun toggleEliminateCbtOption(questionIndex: Int, optionIndex: Int) {
+    _cbtState.update { state ->
+      if (state.stage != CbtExamStage.RUNNING) return@update state
+      val nextMap = state.eliminatedOptions.toMutableMap()
+      val currentSet = nextMap[questionIndex].orEmpty().toMutableSet()
+      if (optionIndex in currentSet) currentSet.remove(optionIndex) else currentSet.add(optionIndex)
+      if (currentSet.isEmpty()) nextMap.remove(questionIndex) else nextMap[questionIndex] = currentSet
+      state.copy(eliminatedOptions = nextMap)
+    }
+  }
+
+  fun pauseAndExitCbtExam() {
+    if (_cbtState.value.stage != CbtExamStage.RUNNING) return
+    persistActiveCbtSession()
+    examTimerJob?.cancel()
+    _cbtState.update {
+      it.copy(
+        stage = CbtExamStage.SETUP,
+        isTimerPaused = false,
+      )
+    }
+    _statusMessage.value = "Mock paper paused & saved — resume anytime from Exam Lab"
+  }
+
   fun resumeSavedCbtExam() {
     viewModelScope.launch {
       val saved = repository.getActiveCbtSessionOnce(currentUserId) ?: return@launch
+      if (saved.remainingSeconds <= 0) {
+        repository.clearActiveCbtSession(currentUserId)
+        _statusMessage.value = "Saved CBT paper timer had expired."
+        return@launch
+      }
       val questionIds = decodeStringListJson(saved.questionIdsJson)
       if (questionIds.isEmpty()) {
         repository.clearActiveCbtSession(currentUserId)
@@ -777,9 +922,10 @@ class MeritPrepViewModel(
           questions = restoredQuestions,
           currentIndex = safeIdx,
           selectedAnswers = selectedAnswers,
+          eliminatedOptions = emptyMap(),
           flaggedQuestions = flagged,
           perQuestionSeconds = perQuestionSeconds,
-          remainingSeconds = saved.remainingSeconds.coerceAtLeast(30),
+          remainingSeconds = saved.remainingSeconds,
           elapsedSeconds = saved.elapsedSeconds.coerceAtLeast(0),
           totalAllowedSeconds = saved.totalAllowedSeconds.coerceAtLeast(120),
           isTimerPaused = false,

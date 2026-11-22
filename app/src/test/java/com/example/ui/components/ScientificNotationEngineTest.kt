@@ -152,4 +152,15 @@ class ScientificNotationEngineTest {
     assertEquals(120.0, ScientificExpressionEvaluator.evaluate("5!").getOrThrow(), 1e-6)
     assertEquals(2000.0, ScientificExpressionEvaluator.evaluate("2×10^3").getOrThrow(), 1e-6)
   }
+
+  @Test
+  fun `keeps compound unit denominators with superscripts inline rather than stacking`() {
+    listOf("I = 50 W/m^2", "g = 9.8 m/s^2", "c = 4200 J/kg").forEach { expr ->
+      val tokens = ScientificNotationEngine.tokenizeEquationWithFractions(expr)
+      assertTrue(
+        "Expected unit expression '$expr' to stay inline rather than breaking into stacked fraction",
+        tokens.none { it is FormulaToken.StackedFraction },
+      )
+    }
+  }
 }

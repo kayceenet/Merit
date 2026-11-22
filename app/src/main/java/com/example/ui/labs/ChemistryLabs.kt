@@ -20,12 +20,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.example.data.curriculum.PracticalLabType
 import com.example.ui.components.ScientificText
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 @Composable
@@ -91,16 +99,40 @@ private fun BohrOrbitalBuilderLab() {
   val secondary = MaterialTheme.colorScheme.secondary
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(130.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(145.dp)
+          .pointerInput(Unit) {
+            detectTapGestures { pos ->
+              val frac = (pos.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              atomicZ = (1 + (frac * 19f).roundToInt()).coerceIn(1, 20)
+            }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val frac = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              atomicZ = (1 + (frac * 19f).roundToInt()).coerceIn(1, 20)
+            }
+          }
+    ) {
       val center = Offset(size.width / 2f, size.height / 2f)
-      drawCircle(primary, radius = 14f, center = center)
+      drawCircle(primary, radius = 12f, center = center)
       listOf(k, l, m, n).forEachIndexed { sIdx, count ->
         if (count > 0) {
-          val rad = 28f + sIdx * 16f
-          drawCircle(secondary.copy(alpha = 0.5f), radius = rad, center = center, style = Stroke(2.5f))
+          val rad = 24f + sIdx * 15f
+          drawCircle(secondary.copy(alpha = 0.45f), radius = rad, center = center, style = Stroke(2.2f))
+          for (e in 0 until count) {
+            val ang = (2.0 * PI * e / count.coerceAtLeast(1))
+            val ex = center.x + rad * cos(ang).toFloat()
+            val ey = center.y + rad * sin(ang).toFloat()
+            drawCircle(primary, radius = 4f, center = Offset(ex, ey))
+          }
         }
       }
     }
+    Text("Tip: Drag or tap horizontally on the Bohr orbital model to step Atomic Number Z.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Element" to "${symbols[atomicZ]} (Z = $atomicZ)",
@@ -177,7 +209,43 @@ private fun GasLawPistonLab() {
   val volL = (1.0f * 0.0821f * tempK) / pressAtm
   val grahamSpeedRatio = sqrt(32.0 / molarMass.toDouble())
 
+  val primary = MaterialTheme.colorScheme.primary
+  val secondary = MaterialTheme.colorScheme.secondary
+  val outline = MaterialTheme.colorScheme.outlineVariant
+
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(115.dp)
+          .pointerInput(Unit) {
+            detectTapGestures { pos ->
+              val frac = (pos.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              pressAtm = (0.5f + (1f - frac) * 3.5f).coerceIn(0.5f, 4.0f)
+            }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val frac = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+              pressAtm = (0.5f + (1f - frac) * 3.5f).coerceIn(0.5f, 4.0f)
+            }
+          }
+    ) {
+      val left = 24f
+      val maxW = size.width - 48f
+      val volFrac = ((4.0f - pressAtm) / 3.5f).coerceIn(0.18f, 0.92f)
+      val pistonX = left + maxW * volFrac
+      drawRoundRect(outline, Offset(left, 16f), Size(maxW, size.height - 32f), CornerRadius(10f, 10f), style = Stroke(3f))
+      drawRoundRect(primary.copy(alpha = 0.14f), Offset(left, 16f), Size(pistonX - left, size.height - 32f), CornerRadius(10f, 10f))
+      drawLine(secondary, Offset(pistonX, 14f), Offset(pistonX, size.height - 14f), strokeWidth = 10f)
+      for (i in 0..7) {
+        val mx = left + 14f + ((i * 29) % 100) / 100f * (pistonX - left - 24f).coerceAtLeast(12f)
+        val my = 26f + ((i * 41) % 100) / 100f * (size.height - 52f)
+        drawCircle(primary, radius = 4.5f, center = Offset(mx, my))
+      }
+    }
+    Text("Tip: Drag the piston left/right directly on the cylinder to compress gas pressure.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Volume (1 mol)" to String.format(Locale.US, "%.2f dm³", volL),

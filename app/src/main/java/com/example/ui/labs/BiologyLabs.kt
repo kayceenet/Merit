@@ -31,6 +31,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.curriculum.PracticalLabType
@@ -119,7 +122,17 @@ private fun OsmosisCellBathLab() {
         FilterChip(selected = bathIdx == idx, onClick = { bathIdx = idx }, label = { Text(b.substringBefore(" (")) })
       }
     }
-    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(120.dp)
+          .pointerInput(Unit) {
+            detectTapGestures { pos ->
+              val zone = (pos.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 0.99f)
+              bathIdx = (zone * 3f).toInt().coerceIn(0, 2)
+            }
+          }
+    ) {
       val leftCx = size.width * 0.28f
       val rightCx = size.width * 0.72f
       val cy = size.height * 0.5f
@@ -172,6 +185,7 @@ private fun OsmosisCellBathLab() {
         }
       }
     }
+    Text("Tip: Tap Left / Center / Right on the cell chamber to cycle osmotic baths.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Plant Cell" to plantState[bathIdx].substringBefore(" ("),
@@ -251,7 +265,29 @@ private fun EnzymeActivityLab() {
         FilterChip(selected = enzymeIdx == idx, onClick = { enzymeIdx = idx }, label = { Text(e) })
       }
     }
-    Canvas(modifier = Modifier.fillMaxWidth().height(115.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(115.dp)
+          .pointerInput(Unit) {
+            fun scrubTemp(pos: Offset) {
+              val left = 20f
+              val span = (size.width - 40f).coerceAtLeast(1f)
+              val frac = ((pos.x - left) / span).coerceIn(0f, 1f)
+              tempC = (frac * 65f).coerceIn(0f, 65f)
+            }
+            detectTapGestures { scrubTemp(it) }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val left = 20f
+              val span = (size.width - 40f).coerceAtLeast(1f)
+              val frac = ((change.position.x - left) / span).coerceIn(0f, 1f)
+              tempC = (frac * 65f).coerceIn(0f, 65f)
+            }
+          }
+    ) {
       val left = 20f
       val right = size.width - 20f
       val bottom = size.height - 16f
@@ -274,8 +310,9 @@ private fun EnzymeActivityLab() {
       drawPath(path, primary, style = Stroke(width = 4.5f))
       val curX = left + (tempC / 65f) * (right - left)
       val curY = bottom - (ratePct / 100f) * (bottom - top)
-      drawCircle(if (tempC > 50f) danger else primary, radius = 8f, center = Offset(curX, curY))
+      drawCircle(if (tempC > 50f) danger else primary, radius = 9f, center = Offset(curX, curY))
     }
+    Text("Tip: Drag horizontally across the enzyme curve to scrub bath temperature.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Temp" to "${tempC.roundToInt()} °C",

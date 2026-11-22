@@ -14,6 +14,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.ActiveCbtSessionEntity
+import com.example.data.model.ClaimedXpEventEntity
 import com.example.data.model.ExamAttempt
 import com.example.data.model.LearningChapterEntity
 import com.example.data.model.LearningModuleEntity
@@ -76,11 +77,14 @@ interface MeritPrepDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertExamAttempt(attempt: ExamAttempt)
 
-  @Query("SELECT * FROM study_notes WHERE userId = :userId ORDER BY updatedAt DESC, createdAt DESC")
+  @Query("SELECT * FROM study_notes WHERE userId = :userId AND isDeleted = 0 ORDER BY updatedAt DESC, createdAt DESC")
   fun observeStudyNotes(userId: String): Flow<List<StudyNote>>
 
-  @Query("SELECT * FROM study_notes WHERE userId = :userId ORDER BY updatedAt DESC, createdAt DESC")
+  @Query("SELECT * FROM study_notes WHERE userId = :userId AND isDeleted = 0 ORDER BY updatedAt DESC, createdAt DESC")
   suspend fun getAllStudyNotesOnce(userId: String): List<StudyNote>
+
+  @Query("SELECT * FROM study_notes WHERE userId = :userId ORDER BY updatedAt DESC, createdAt DESC")
+  suspend fun getAllStudyNotesIncludingDeletedOnce(userId: String): List<StudyNote>
 
   @Query("SELECT * FROM study_notes WHERE id = :id LIMIT 1")
   suspend fun getStudyNoteOnce(id: String): StudyNote?
@@ -88,8 +92,38 @@ interface MeritPrepDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun upsertStudyNote(note: StudyNote)
 
+  @Query("UPDATE study_notes SET isDeleted = 1, deletedAt = :deletedAt, updatedAt = :deletedAt WHERE id = :id AND userId = :userId")
+  suspend fun softDeleteStudyNote(userId: String, id: String, deletedAt: Long)
+
   @Query("DELETE FROM study_notes WHERE id = :id AND userId = :userId")
   suspend fun deleteStudyNote(userId: String, id: String)
+
+  @Query("SELECT * FROM claimed_xp_events WHERE key = :key LIMIT 1")
+  suspend fun getClaimedXpEventOnce(key: String): ClaimedXpEventEntity?
+
+  @Query("SELECT * FROM claimed_xp_events WHERE userId = :userId")
+  suspend fun getAllClaimedXpEventsOnce(userId: String): List<ClaimedXpEventEntity>
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  suspend fun upsertClaimedXpEvent(event: ClaimedXpEventEntity)
+
+  @Query("DELETE FROM user_profiles WHERE userId = :userId")
+  suspend fun deleteProfileForUser(userId: String)
+
+  @Query("DELETE FROM lesson_progress WHERE userId = :userId")
+  suspend fun deleteLessonProgressForUser(userId: String)
+
+  @Query("DELETE FROM exam_attempts WHERE userId = :userId")
+  suspend fun deleteExamAttemptsForUser(userId: String)
+
+  @Query("DELETE FROM study_notes WHERE userId = :userId")
+  suspend fun deleteStudyNotesForUser(userId: String)
+
+  @Query("DELETE FROM paper2_attempts WHERE userId = :userId")
+  suspend fun deletePaper2AttemptsForUser(userId: String)
+
+  @Query("DELETE FROM claimed_xp_events WHERE userId = :userId")
+  suspend fun deleteClaimedXpEventsForUser(userId: String)
 
   // Spaced Repetition Active Recall Deck
   @Query(
@@ -219,8 +253,9 @@ interface MeritPrepDao {
       SpacedReviewCardEntity::class,
       Paper2AttemptEntity::class,
       ActiveCbtSessionEntity::class,
+      ClaimedXpEventEntity::class,
     ],
-  version = 4,
+  version = 5,
   exportSchema = false,
 )
 @TypeConverters(StringListConverters::class)
@@ -303,6 +338,24 @@ abstract class MeritPrepDatabase : RoomDatabase() {
         }
       }
 
+    val MIGRATION_4_5 =
+      object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE study_notes ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0")
+          db.execSQL("ALTER TABLE study_notes ADD COLUMN deletedAt INTEGER")
+          db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS claimed_xp_events (
+              key TEXT NOT NULL PRIMARY KEY,
+              userId TEXT NOT NULL,
+              awardAmount INTEGER NOT NULL,
+              claimedAtMillis INTEGER NOT NULL
+            )
+            """.trimIndent()
+          )
+        }
+      }
+
     fun getInstance(context: Context): MeritPrepDatabase {
       return instance
         ?: synchronized(this) {
@@ -312,7 +365,7 @@ abstract class MeritPrepDatabase : RoomDatabase() {
               MeritPrepDatabase::class.java,
               "meritprep.db",
             )
-              .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+              .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
               .fallbackToDestructiveMigration(dropAllTables = true)
               .build()
               .also { instance = it }

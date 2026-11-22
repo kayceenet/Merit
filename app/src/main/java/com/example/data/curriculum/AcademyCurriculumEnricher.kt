@@ -30,6 +30,8 @@ object AcademyCurriculumEnricher {
       putAll(ChemistryAcademyPacks.specs)
       putAll(BiologyAcademyPacks.specs)
       putAll(EnglishAcademyPacks.specs)
+      putAll(EconomicsAcademyPacks.specs)
+      putAll(GovernmentAcademyPacks.specs)
     }
   }
 
@@ -460,7 +462,6 @@ object AcademyCurriculumEnricher {
       when {
         q.examType.equals("NECO", ignoreCase = true) -> "NECO"
         q.examType.equals("WAEC", ignoreCase = true) -> "WAEC"
-        q.id.endsWith("_6") && q.examType.equals("JAMB", ignoreCase = true) -> "NECO"
         else -> "JAMB"
       }
     val cogLevel =
@@ -479,6 +480,7 @@ object AcademyCurriculumEnricher {
       }
     return q.copy(
       examType = normalizedBoard,
+      year = q.year.coerceAtMost(2023),
       question = sanitizeText(q.question, lessonId),
       hint = sanitizeText(q.hint, lessonId),
       stepByStepSolution = sanitizeText(q.stepByStepSolution, lessonId),
@@ -624,21 +626,30 @@ object AcademyCurriculumEnricher {
 
     val enrichedBaseConcepts =
       lesson.concepts.mapIndexed { idx, block ->
+        val sec4or5Footer =
+          when (idx) {
+            3 -> Triple(footerMeta?.sec4Mech, footerMeta?.sec4Intel, footerMeta?.sec4Recap)
+            4 -> Triple(footerMeta?.sec5Mech, footerMeta?.sec5Intel, footerMeta?.sec5Recap)
+            else -> Triple(null, null, null)
+          }
         val mech =
-          block.mechanismWhyHow.ifBlank {
-            spec?.mechanismNotes?.getOrNull(idx)
-              ?: "Underlying mechanism: examine how each physical or formal variable interacts before applying shortcuts."
-          }
+          sec4or5Footer.first?.takeIf { it.isNotBlank() }
+            ?: block.mechanismWhyHow.ifBlank {
+              spec?.mechanismNotes?.getOrNull(idx)
+                ?: "Underlying mechanism: examine how each physical or formal variable interacts before applying shortcuts."
+            }
         val intel =
-          block.examIntelligence.ifBlank {
-            spec?.examIntelligenceNotes?.getOrNull(idx)
-              ?: "JAMB tests rapid conceptual discrimination; WAEC/NECO award method marks for stating governing rules, clean substitutions, and accurate units."
-          }
+          sec4or5Footer.second?.takeIf { it.isNotBlank() }
+            ?: block.examIntelligence.ifBlank {
+              spec?.examIntelligenceNotes?.getOrNull(idx)
+                ?: "JAMB tests rapid conceptual discrimination; WAEC/NECO award method marks for stating governing rules, clean substitutions, and accurate units."
+            }
         val recap =
-          block.recap.ifBlank {
-            spec?.recaps?.getOrNull(idx)
-              ?: "Checkpoint: summarize '${block.heading.replace(Regex("""^\d+\.\s+"""), "").trim()}' clearly in your own words."
-          }
+          sec4or5Footer.third?.takeIf { it.isNotBlank() }
+            ?: block.recap.ifBlank {
+              spec?.recaps?.getOrNull(idx)
+                ?: "Checkpoint: summarize '${block.heading.replace(Regex("""^\d+\.\s+"""), "").trim()}' clearly in your own words."
+            }
         block.copy(
           heading = block.heading.replace(Regex("""^\d+\.\s+"""), "").trim(),
           explanation = editorialStandardize(block.explanation, lesson.id),

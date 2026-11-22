@@ -30,7 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -917,8 +921,13 @@ object ScientificNotationEngine {
   }
 
   private fun isUnitDenominator(num: String, den: String): Boolean {
-    val units = setOf("s", "s²", "s^{2}", "dm³", "dm^{3}", "cm³", "L", "h", "min", "K", "kg", "mol")
-    return den in units && num in setOf("m", "km", "mol", "g", "J", "N", "C", "V")
+    val cleanNum = num.replace(Regex("""[\^\{}\d²³⁻⁺]"""), "").trim()
+    val cleanDen = den.replace(Regex("""[\^\{}\d²³⁻⁺]"""), "").trim()
+    val unitNums =
+      setOf("m", "km", "cm", "mm", "mol", "g", "kg", "J", "kJ", "MJ", "N", "C", "V", "W", "kW", "cal", "L", "dm", "s", "Hz", "A", "K")
+    val unitDens =
+      setOf("s", "h", "min", "ms", "dm", "cm", "m", "km", "L", "K", "kg", "g", "mol", "C")
+    return cleanDen in unitDens && cleanNum in unitNums
   }
 
   private fun shouldStackSimpleFraction(num: String, den: String): Boolean {
@@ -1038,11 +1047,13 @@ fun EquationDisplayCard(
       val formulaWeight = if (LocalBoldEquations.current) FontWeight.Bold else FontWeight.SemiBold
       expressions.forEach { expr ->
         val tokens = remember(expr) { ScientificNotationEngine.tokenizeEquationWithFractions(expr) }
-        Row(
-          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val horizontalScrollState = rememberScrollState()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(horizontalScrollState),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
           tokens.forEach { token ->
             when (token) {
               is FormulaToken.Inline -> {
@@ -1110,43 +1121,55 @@ fun EquationDisplayCard(
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                  // Drawn tall left bracket / paren / determinant bar / curly brace
+                  // True Canvas tall left paren / square bracket / determinant bar / curly brace
                   Box(
                     modifier =
-                      Modifier.width(if (token.isCases) 10.dp else 7.dp)
+                      Modifier.width(if (token.isCases) 12.dp else 10.dp)
                         .fillMaxHeight()
-                        .padding(vertical = 2.dp),
-                    contentAlignment = Alignment.Center,
-                  ) {
-                    val bracketWidth = if (token.leftDelim == "(") 3.dp else 2.dp
-                    when {
-                      token.isCases -> {
-                        Text(
-                          text = "{",
-                          style =
-                            MaterialTheme.typography.headlineMedium.copy(
-                              fontFamily = FontFamily.Serif,
-                              fontWeight = FontWeight.Light,
-                            ),
-                          color = textColor,
-                        )
-                      }
-                      token.leftDelim == "|" -> {
-                        Box(Modifier.width(2.dp).fillMaxHeight().background(textColor))
-                      }
-                      else -> {
-                        Box(
-                          Modifier.width(6.dp)
-                            .fillMaxHeight()
-                            .border(
-                              width = bracketWidth,
-                              color = textColor,
-                              shape = RoundedCornerShape(topStart = if (token.leftDelim == "(") 10.dp else 2.dp, bottomStart = if (token.leftDelim == "(") 10.dp else 2.dp),
-                            )
-                        )
-                      }
-                    }
-                  }
+                        .padding(vertical = 2.dp)
+                        .drawBehind {
+                          val strokePx = 1.8.dp.toPx()
+                          val h = size.height
+                          val w = size.width
+                          when {
+                            token.isCases -> {
+                              val path =
+                                Path().apply {
+                                  moveTo(w * 0.85f, strokePx)
+                                  cubicTo(w * 0.25f, strokePx, w * 0.45f, h * 0.42f, w * 0.1f, h * 0.5f)
+                                  cubicTo(w * 0.45f, h * 0.58f, w * 0.25f, h - strokePx, w * 0.85f, h - strokePx)
+                                }
+                              drawPath(path, color = textColor, style = Stroke(width = strokePx, cap = StrokeCap.Round))
+                            }
+                            token.leftDelim == "|" -> {
+                              drawLine(
+                                color = textColor,
+                                start = androidx.compose.ui.geometry.Offset(w * 0.5f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(w * 0.5f, h),
+                                strokeWidth = strokePx,
+                              )
+                            }
+                            token.leftDelim == "(" -> {
+                              val path =
+                                Path().apply {
+                                  moveTo(w * 0.88f, strokePx)
+                                  quadraticTo(w * 0.08f, h * 0.5f, w * 0.88f, h - strokePx)
+                                }
+                              drawPath(path, color = textColor, style = Stroke(width = strokePx, cap = StrokeCap.Round))
+                            }
+                            else -> {
+                              val path =
+                                Path().apply {
+                                  moveTo(w * 0.88f, strokePx)
+                                  lineTo(w * 0.22f, strokePx)
+                                  lineTo(w * 0.22f, h - strokePx)
+                                  lineTo(w * 0.88f, h - strokePx)
+                                }
+                              drawPath(path, color = textColor, style = Stroke(width = strokePx, cap = StrokeCap.Square))
+                            }
+                          }
+                        },
+                  )
 
                   Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1177,26 +1200,66 @@ fun EquationDisplayCard(
 
                   if (token.rightDelim.isNotEmpty()) {
                     Box(
-                      modifier = Modifier.width(7.dp).fillMaxHeight().padding(vertical = 2.dp),
-                      contentAlignment = Alignment.Center,
-                    ) {
-                      val bracketWidth = if (token.rightDelim == ")") 3.dp else 2.dp
-                      if (token.rightDelim == "|") {
-                        Box(Modifier.width(2.dp).fillMaxHeight().background(textColor))
-                      } else {
-                        Box(
-                          Modifier.width(6.dp)
-                            .fillMaxHeight()
-                            .border(
-                              width = bracketWidth,
-                              color = textColor,
-                              shape = RoundedCornerShape(topEnd = if (token.rightDelim == ")") 10.dp else 2.dp, bottomEnd = if (token.rightDelim == ")") 10.dp else 2.dp),
-                            )
-                        )
-                      }
-                    }
+                      modifier =
+                        Modifier.width(10.dp)
+                          .fillMaxHeight()
+                          .padding(vertical = 2.dp)
+                          .drawBehind {
+                            val strokePx = 1.8.dp.toPx()
+                            val h = size.height
+                            val w = size.width
+                            when (token.rightDelim) {
+                              "|" -> {
+                                drawLine(
+                                  color = textColor,
+                                  start = androidx.compose.ui.geometry.Offset(w * 0.5f, 0f),
+                                  end = androidx.compose.ui.geometry.Offset(w * 0.5f, h),
+                                  strokeWidth = strokePx,
+                                )
+                              }
+                              ")" -> {
+                                val path =
+                                  Path().apply {
+                                    moveTo(w * 0.12f, strokePx)
+                                    quadraticTo(w * 0.92f, h * 0.5f, w * 0.12f, h - strokePx)
+                                  }
+                                drawPath(path, color = textColor, style = Stroke(width = strokePx, cap = StrokeCap.Round))
+                              }
+                              else -> {
+                                val path =
+                                  Path().apply {
+                                    moveTo(w * 0.12f, strokePx)
+                                    lineTo(w * 0.78f, strokePx)
+                                    lineTo(w * 0.78f, h - strokePx)
+                                    lineTo(w * 0.12f, h - strokePx)
+                                  }
+                                drawPath(path, color = textColor, style = Stroke(width = strokePx, cap = StrokeCap.Square))
+                              }
+                            }
+                          },
+                    )
                   }
                 }
+              }
+            }
+          }
+          }
+          if (horizontalScrollState.maxValue > 0) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.End,
+            ) {
+              Surface(
+                color = accentColor.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(99.dp),
+              ) {
+                Text(
+                  text = "Scroll ↔",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = accentColor,
+                  fontWeight = FontWeight.SemiBold,
+                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                )
               }
             }
           }

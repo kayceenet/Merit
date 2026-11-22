@@ -2,6 +2,8 @@ package com.example.ui.viewmodel
 
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.curriculum.PracticeQuestion
+import com.example.data.model.ExamAttempt
+import kotlin.math.roundToInt
 
 enum class CbtExamStage {
   SETUP,
@@ -63,6 +65,7 @@ data class CbtExamState(
   val questions: List<PracticeQuestion> = emptyList(),
   val currentIndex: Int = 0,
   val selectedAnswers: Map<Int, Int> = emptyMap(),
+  val eliminatedOptions: Map<Int, Set<Int>> = emptyMap(),
   val flaggedQuestions: Set<Int> = emptySet(),
   val perQuestionSeconds: Map<Int, Int> = emptyMap(),
   val remainingSeconds: Int = 300,
@@ -72,3 +75,40 @@ data class CbtExamState(
   val isLoadingQuestions: Boolean = false,
   val resultSummary: ExamResultSummary? = null,
 )
+
+/**
+ * Calibrates a 0–400 UTME aggregate solely from real logged CBT attempts.
+ * Returns null until at least one mock has been completed (no synthetic baseline floor).
+ */
+fun computeProjectedUtmeScore(attempts: List<ExamAttempt>): Int? {
+  if (attempts.isEmpty()) return null
+  val latestCombo = attempts.firstOrNull { it.subjectId == "utme_combo" && it.totalQuestions >= 40 }
+  val perSubjectAvg =
+    attempts
+      .filter { it.subjectId.isNotBlank() && it.subjectId != "utme_combo" && it.subjectId != "ALL" }
+      .groupBy { it.subjectId }
+      .mapValues { (_, list) -> list.map { it.percentage.toDouble() }.average() }
+
+  val rawScore =
+    when {
+      latestCombo != null && perSubjectAvg.isEmpty() -> latestCombo.percentage * 4.0
+      perSubjectAvg.isNotEmpty() -> {
+        val englishAvg = perSubjectAvg["english"]
+        val electiveAvgs = perSubjectAvg.filterKeys { it != "english" }.values.sortedDescending().take(3)
+        val combinedSubjectProjection =
+          if (englishAvg != null && electiveAvgs.isNotEmpty()) {
+            englishAvg + (electiveAvgs.average() * 3.0)
+          } else {
+            perSubjectAvg.values.average() * 4.0
+          }
+        if (latestCombo != null) {
+          ((latestCombo.percentage * 4.0) * 0.6) + (combinedSubjectProjection * 0.4)
+        } else {
+          combinedSubjectProjection
+        }
+      }
+      else -> attempts.map { it.percentage.toDouble() }.average() * 4.0
+    }
+  return rawScore.roundToInt().coerceIn(0, 400)
+}
+

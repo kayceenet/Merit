@@ -86,7 +86,7 @@ fun CatalogScreen(
   onOpenPlacementCheck: (String) -> Unit = {},
   onOpenSpacedReview: () -> Unit = {},
   onOpenExamLab: (String) -> Unit = {},
-  onOpenPaper2Lab: () -> Unit = {},
+  onOpenPaper2Lab: (String) -> Unit = {},
   onOpenMenu: () -> Unit = {},
   onOpenLesson: (Lesson) -> Unit,
   modifier: Modifier = Modifier,
@@ -295,7 +295,7 @@ fun CatalogScreen(
                 icon = Icons.AutoMirrored.Filled.Assignment,
                 iconTint = semantics.indigoAccent,
                 modifier = Modifier.weight(1f),
-                onClick = onOpenPaper2Lab,
+                onClick = { onOpenPaper2Lab(activeTrack.id) },
               )
               StudioActionTile(
                 label = if (activeTrack.id in placementPassedSubjects) "Placed ✓" else "SS3 Check",

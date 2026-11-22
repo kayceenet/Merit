@@ -43,7 +43,10 @@ object CurriculumCatalog {
   fun pastQuestionsFor(subjectId: String, examFilter: String): List<PracticeQuestion> {
     val track = trackById(subjectId) ?: return emptyList()
     val extra = ExpandedPastQuestionBank.extraBySubject[subjectId].orEmpty()
-    val pool = (track.pastQuestions + extra + track.allLessons.flatMap { it.exercises }).distinctBy { it.id }
+    val pool =
+      (track.pastQuestions + extra)
+        .distinctBy { it.id }
+        .mapIndexed { idx, q -> AcademyCurriculumEnricher.sanitizeQuestion(q, idx) }
     return if (examFilter == "ALL") {
       pool
     } else {

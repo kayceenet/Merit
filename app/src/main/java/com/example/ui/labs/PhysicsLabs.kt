@@ -24,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.example.data.curriculum.PracticalLabType
 import com.example.ui.components.ScientificText
@@ -125,7 +128,35 @@ private fun VectorParallelogramLab() {
   val tertiary = MaterialTheme.colorScheme.tertiary
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(155.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(155.dp)
+          .pointerInput(Unit) {
+            fun updateFromTouch(pos: Offset) {
+              val origin = Offset(size.width * 0.22f, size.height * 0.78f)
+              val scale = 2.0f
+              val dx = pos.x - origin.x
+              val dy = origin.y - pos.y
+              val newMag = (sqrt(dx * dx + dy * dy) / scale).coerceIn(10f, 60f)
+              val newAng = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat().coerceIn(0f, 180f)
+              f2 = newMag
+              angleDeg = newAng
+            }
+            detectTapGestures { updateFromTouch(it) }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val origin = Offset(size.width * 0.22f, size.height * 0.78f)
+              val scale = 2.0f
+              val dx = change.position.x - origin.x
+              val dy = origin.y - change.position.y
+              f2 = (sqrt(dx * dx + dy * dy) / scale).coerceIn(10f, 60f)
+              angleDeg = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat().coerceIn(0f, 180f)
+            }
+          }
+    ) {
       val origin = Offset(size.width * 0.22f, size.height * 0.78f)
       val scale = 2.0f
       val p1 = Offset(origin.x + f1 * scale, origin.y)
@@ -133,9 +164,11 @@ private fun VectorParallelogramLab() {
       val pr = Offset(p1.x + (p2.x - origin.x), p2.y)
       drawLine(primary, origin, p1, strokeWidth = 5f)
       drawLine(secondary, origin, p2, strokeWidth = 5f)
+      drawCircle(secondary, radius = 9f, center = p2)
       drawLine(tertiary, origin, pr, strokeWidth = 6f)
       drawCircle(tertiary, radius = 7f, center = pr)
     }
+    Text("Tip: Drag the F₂ tip directly on the canvas or adjust sliders below.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Resultant R" to String.format(Locale.US, "%.1f N", r),
@@ -181,7 +214,29 @@ private fun ProjectileKinematicsLab() {
   val outline = MaterialTheme.colorScheme.outlineVariant
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(160.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(160.dp)
+          .pointerInput(Unit) {
+            fun applyAim(pos: Offset) {
+              val xFrac = ((pos.x - 20f) / (size.width - 40f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+              val yFrac = ((size.height * 0.85f - pos.y) / (size.height * 0.72f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+              speed = (10f + xFrac * 50f).coerceIn(10f, 60f)
+              angleDeg = (10f + yFrac * 75f).coerceIn(10f, 85f)
+            }
+            detectTapGestures { applyAim(it) }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val xFrac = ((change.position.x - 20f) / (size.width - 40f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+              val yFrac = ((size.height * 0.85f - change.position.y) / (size.height * 0.72f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+              speed = (10f + xFrac * 50f).coerceIn(10f, 60f)
+              angleDeg = (10f + yFrac * 75f).coerceIn(10f, 85f)
+            }
+          }
+    ) {
       val gy = size.height * 0.85f
       drawLine(outline, Offset(12f, gy), Offset(size.width - 12f, gy), strokeWidth = 3f)
       val maxR = (60f * 60f) / 9.8f
@@ -197,8 +252,9 @@ private fun ProjectileKinematicsLab() {
         }
       }
       drawPath(path, primary, style = Stroke(5f))
-      drawCircle(tertiary, radius = 7f, center = Offset(20f + (range * 0.5).toFloat() * sx, gy - maxHeight.toFloat() * sy))
+      drawCircle(tertiary, radius = 8f, center = Offset(20f + (range * 0.5).toFloat() * sx, gy - maxHeight.toFloat() * sy))
     }
+    Text("Tip: Drag across the trajectory canvas to aim elevation & launch speed.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Max Height" to String.format(Locale.US, "%.1f m", maxHeight),

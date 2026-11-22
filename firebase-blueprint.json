@@ -66,7 +66,7 @@
         },
         "completedSteps": {
           "type": "array",
-          "description": "Completed pedagogical pillars (concept, examples, scenario, lab, exercise)."
+          "description": "Completed pedagogical pillars (concept, examples, scenario, lab, project, exercise)."
         },
         "exerciseScore": {
           "type": "integer",
@@ -141,7 +141,7 @@
     },
     "StudyNote": {
       "title": "StudyNote",
-      "description": "Personal study note or bookmarked formula card linked to a lesson.",
+      "description": "Personal study note or bookmarked formula card linked to a lesson with soft-delete tombstone support.",
       "type": "object",
       "properties": {
         "userId": {
@@ -168,6 +168,14 @@
           "type": "boolean",
           "description": "Whether the note is pinned for quick revision."
         },
+        "isDeleted": {
+          "type": "boolean",
+          "description": "Soft-delete tombstone flag for multi-device sync."
+        },
+        "deletedAt": {
+          "type": "integer",
+          "description": "Optional deletion epoch millis when soft-deleted."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -179,7 +187,124 @@
           "description": "Server update timestamp (FieldValue.serverTimestamp())."
         }
       },
-      "required": ["userId", "lessonId", "subjectId", "title", "content", "isBookmarked", "createdAt", "updatedAt"]
+      "required": ["userId", "lessonId", "subjectId", "title", "content", "isBookmarked", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "SpacedReviewCard": {
+      "title": "SpacedReviewCard",
+      "description": "SM-2 active recall flashcard synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "questionId": { "type": "string" },
+        "topic": { "type": "string" },
+        "prompt": { "type": "string" },
+        "answer": { "type": "string" },
+        "explanation": { "type": "string" },
+        "intervalDays": { "type": "integer" },
+        "easeFactor": { "type": "number" },
+        "repetitions": { "type": "integer" },
+        "dueAtMillis": { "type": "integer" },
+        "lastReviewedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "subjectId",
+        "lessonId",
+        "questionId",
+        "topic",
+        "prompt",
+        "answer",
+        "explanation",
+        "intervalDays",
+        "easeFactor",
+        "repetitions",
+        "dueAtMillis",
+        "lastReviewedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Paper2Attempt": {
+      "title": "Paper2Attempt",
+      "description": "Saved WAEC/NECO Paper 2 theory working & self-marked rubric breakdown.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "promptId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "topic": { "type": "string" },
+        "studentWorking": { "type": "string" },
+        "checkedStepIndicesJson": { "type": "string" },
+        "earnedMarks": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "promptId",
+        "subjectId",
+        "topic",
+        "studentWorking",
+        "checkedStepIndicesJson",
+        "earnedMarks",
+        "totalMarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncState": {
+      "title": "SyncState",
+      "description": "Synced completed lab IDs, SS3 placement fast-unlocks, and study/display/TTS preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "completedLabIdsJson": { "type": "string" },
+        "placementPassedSubjects": { "type": "array" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "themePalette": { "type": "string", "enum": ["ROYAL_INDIGO", "EMERALD_SCHOLAR", "WARM_AMBER", "OLED_HIGH_CONTRAST", "CRIMSON_DISTINCTION"] },
+        "highContrastBoost": { "type": "boolean" },
+        "useDynamicColor": { "type": "boolean" },
+        "fontSizeScale": { "type": "string", "enum": ["COMPACT", "STANDARD", "LARGE", "EXTRA_LARGE"] },
+        "lineSpacingScale": { "type": "string", "enum": ["COMPACT", "STANDARD", "RELAXED"] },
+        "boldEquations": { "type": "boolean" },
+        "cbtSecondsPerQuestion": { "type": "integer" },
+        "cbtAutoAdvance": { "type": "boolean" },
+        "cbtShowCalculator": { "type": "boolean" },
+        "shuffleOptionsOnRetry": { "type": "boolean" },
+        "masteryPassPercent": { "type": "integer" },
+        "dailyXpTarget": { "type": "integer" },
+        "spacedReviewBatchSize": { "type": "integer" },
+        "ttsSpeechRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "completedLabIdsJson",
+        "placementPassedSubjects",
+        "themeMode",
+        "themePalette",
+        "highContrastBoost",
+        "useDynamicColor",
+        "fontSizeScale",
+        "lineSpacingScale",
+        "boldEquations",
+        "cbtSecondsPerQuestion",
+        "cbtAutoAdvance",
+        "cbtShowCalculator",
+        "shuffleOptionsOnRetry",
+        "masteryPassPercent",
+        "dailyXpTarget",
+        "spacedReviewBatchSize",
+        "ttsSpeechRate",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -197,7 +322,19 @@
     },
     "/users/{userId}/studyNotes/{noteId}": {
       "schema": { "$ref": "#/entities/StudyNote" },
-      "description": "Student-authored revision notes and pinned formula cards."
+      "description": "Student-authored revision notes and pinned formula cards with soft-delete tombstones."
+    },
+    "/users/{userId}/spacedReviewCards/{cardKey}": {
+      "schema": { "$ref": "#/entities/SpacedReviewCard" },
+      "description": "SM-2 active recall cards."
+    },
+    "/users/{userId}/paper2Attempts/{promptId}": {
+      "schema": { "$ref": "#/entities/Paper2Attempt" },
+      "description": "WAEC/NECO Paper 2 theory responses and rubric marks."
+    },
+    "/users/{userId}/syncState/{stateId}": {
+      "schema": { "$ref": "#/entities/SyncState" },
+      "description": "User preferences, completed labs, and placement subject unlocks."
     }
   }
 }

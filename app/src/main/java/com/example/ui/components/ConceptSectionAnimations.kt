@@ -72,11 +72,15 @@ private enum class SectionVisualMode {
   PARABOLA_CALCULUS,
   CIRCLE_TRIG_COMPASS,
   STATISTICS_BELL_OGIVE,
+  VENN_MATRIX_GRID,
   BOHR_BOND_LATTICE,
   TITRATION_GAS_PISTON,
+  GAS_PISTON_CHAMBER,
   KINETICS_ELECTROLYSIS,
+  ELECTROLYSIS_CELL,
   CELL_OSMOSIS_ENZYME,
   CIRCULATION_GENETICS_HELIX,
+  HEART_NEPHRON_CYCLE,
   ECOLOGY_NITROGEN_PYRAMID,
   SYNTAX_STRESS_PHONETICS,
   ECONOMICS_SUPPLY_PPC,
@@ -112,18 +116,26 @@ private fun resolveSectionMode(
       SectionVisualMode.PARABOLA_CALCULUS
     "circle" in h || "cyclic" in h || "tangent" in h || "polygon" in h || "bearing" in h || "trig" in h || "earth" in h || "cone" in h ->
       SectionVisualMode.CIRCLE_TRIG_COMPASS
-    "probability" in h || "statistics" in h || "variance" in h || "ogive" in h || "permutation" in h || "combination" in h || "matrix" in h || "venn" in h ->
+    "probability" in h || "statistics" in h || "variance" in h || "ogive" in h || "permutation" in h || "combination" in h ->
       SectionVisualMode.STATISTICS_BELL_OGIVE
+    "matrix" in h || "determinant" in h || "venn" in h || "subset" in h || "set " in h ->
+      SectionVisualMode.VENN_MATRIX_GRID
     "bohr" in h || "orbital" in h || "bonding" in h || "hydrogen bond" in h || "periodic" in h || "benzene" in h || "hydrocarbon" in h ->
       SectionVisualMode.BOHR_BOND_LATTICE
-    "titration" in h || "acid" in h || "base" in h || "buffer" in h || "gas law" in h || "effusion" in h || "separation" in h || "distillation" in h ->
+    "titration" in h || "acid" in h || "base" in h || "buffer" in h ->
       SectionVisualMode.TITRATION_GAS_PISTON
-    "equilibrium" in h || "haber" in h || "catalyst" in h || "enthalpy" in h || "electrolysis" in h || "redox" in h || "galvanic" in h || "blast" in h || "cation" in h ->
+    "gas law" in h || "effusion" in h || "boyle" in h || "charles" in h || "piston" in h || "kinetic theory" in h || "separation" in h || "distillation" in h ->
+      SectionVisualMode.GAS_PISTON_CHAMBER
+    "equilibrium" in h || "haber" in h || "catalyst" in h || "enthalpy" in h || "collision" in h ->
       SectionVisualMode.KINETICS_ELECTROLYSIS
+    "electrolysis" in h || "redox" in h || "galvanic" in h || "faraday" in h || "blast" in h || "cation" in h ->
+      SectionVisualMode.ELECTROLYSIS_CELL
     "osmosis" in h || "cell" in h || "enzyme" in h || "photosynthesis" in h || "respiration" in h || "mineral" in h ->
       SectionVisualMode.CELL_OSMOSIS_ENZYME
-    "heart" in h || "circulation" in h || "kidney" in h || "nephron" in h || "dna" in h || "mendel" in h || "dihybrid" in h || "menstrual" in h ->
+    "dna" in h || "mendel" in h || "dihybrid" in h || "gene" in h || "evolution" in h || "allele" in h ->
       SectionVisualMode.CIRCULATION_GENETICS_HELIX
+    "heart" in h || "circulation" in h || "kidney" in h || "nephron" in h || "menstrual" in h || "nutrition" in h || "blood" in h ->
+      SectionVisualMode.HEART_NEPHRON_CYCLE
     "ecology" in h || "pyramid" in h || "trophic" in h || "nitrogen" in h || "succession" in h || "biome" in h || "vector" in h ->
       SectionVisualMode.ECOLOGY_NITROGEN_PYRAMID
     labType in listOf(
@@ -147,25 +159,31 @@ private fun resolveSectionMode(
           PracticalLabType.PROJECTILE_KINEMATICS -> SectionVisualMode.PROJECTILE_PARABOLA
           PracticalLabType.TORQUE_MACHINES_LAB -> SectionVisualMode.LEVER_TORQUE_ORBIT
           PracticalLabType.SHM_FLUIDS_LAB, PracticalLabType.WAVE_OPTICS_BENCH -> SectionVisualMode.WAVE_HARMONIC
-          PracticalLabType.THERMAL_EXPANSION_CALORIMETRY, PracticalLabType.GAS_LAW_PISTON, PracticalLabType.TITRATION_PH ->
+          PracticalLabType.THERMAL_EXPANSION_CALORIMETRY, PracticalLabType.GAS_LAW_PISTON ->
+            SectionVisualMode.GAS_PISTON_CHAMBER
+          PracticalLabType.TITRATION_PH ->
             SectionVisualMode.TITRATION_GAS_PISTON
           PracticalLabType.ELECTROSTATIC_CAPACITOR_LAB, PracticalLabType.OHMS_CIRCUIT, PracticalLabType.EM_TRANSFORMER_AC_LAB ->
             SectionVisualMode.CIRCUIT_CAPACITOR
           PracticalLabType.QUANTUM_NUCLEAR_LAB -> SectionVisualMode.QUANTUM_DECAY
           PracticalLabType.NUMBER_BASE_INDICES_LAB -> SectionVisualMode.BASE_MODULAR_CLOCK
-          PracticalLabType.SETS_VENN_LAB, PracticalLabType.PROBABILITY_STATISTICS_LAB -> SectionVisualMode.STATISTICS_BELL_OGIVE
+          PracticalLabType.SETS_VENN_LAB, PracticalLabType.SEQUENCE_MATRIX_LAB -> SectionVisualMode.VENN_MATRIX_GRID
+          PracticalLabType.PROBABILITY_STATISTICS_LAB -> SectionVisualMode.STATISTICS_BELL_OGIVE
           PracticalLabType.ALGEBRA_VARIATION_LAB, PracticalLabType.QUADRATIC_TANGENT, PracticalLabType.COORDINATE_CALCULUS_LAB ->
             SectionVisualMode.PARABOLA_CALCULUS
           PracticalLabType.POLYGON_CIRCLE_THEOREM_LAB, PracticalLabType.MENSURATION_3D_LAB, PracticalLabType.TRIG_BEARING_LAB ->
             SectionVisualMode.CIRCLE_TRIG_COMPASS
-          PracticalLabType.SEQUENCE_MATRIX_LAB -> SectionVisualMode.STATISTICS_BELL_OGIVE
           PracticalLabType.SEPARATION_ATOMIC_LAB, PracticalLabType.BONDING_PERIODIC_LAB, PracticalLabType.ORGANIC_HYDROCARBON_LAB ->
             SectionVisualMode.BOHR_BOND_LATTICE
-          PracticalLabType.STOICHIOMETRY_MOLE_LAB, PracticalLabType.ENERGETICS_KINETICS_LAB, PracticalLabType.REDOX_ELECTROLYSIS_LAB, PracticalLabType.INORGANIC_GASES_METALS_LAB, PracticalLabType.QUALITATIVE_ANALYSIS_LAB ->
+          PracticalLabType.STOICHIOMETRY_MOLE_LAB, PracticalLabType.ENERGETICS_KINETICS_LAB ->
             SectionVisualMode.KINETICS_ELECTROLYSIS
+          PracticalLabType.REDOX_ELECTROLYSIS_LAB, PracticalLabType.INORGANIC_GASES_METALS_LAB, PracticalLabType.QUALITATIVE_ANALYSIS_LAB ->
+            SectionVisualMode.ELECTROLYSIS_CELL
           PracticalLabType.CELL_OSMOSIS_LAB, PracticalLabType.BIOENERGETICS_ENZYME_LAB ->
             SectionVisualMode.CELL_OSMOSIS_ENZYME
-          PracticalLabType.NUTRITION_TRANSPORT_LAB, PracticalLabType.RESPIRATION_KIDNEY_LAB, PracticalLabType.NERVOUS_ENDOCRINE_LAB, PracticalLabType.REPRODUCTION_FLOWER_LAB, PracticalLabType.MENDELIAN_GENETICS, PracticalLabType.EVOLUTION_VARIATION_LAB ->
+          PracticalLabType.NUTRITION_TRANSPORT_LAB, PracticalLabType.RESPIRATION_KIDNEY_LAB, PracticalLabType.NERVOUS_ENDOCRINE_LAB, PracticalLabType.REPRODUCTION_FLOWER_LAB ->
+            SectionVisualMode.HEART_NEPHRON_CYCLE
+          PracticalLabType.MENDELIAN_GENETICS, PracticalLabType.EVOLUTION_VARIATION_LAB ->
             SectionVisualMode.CIRCULATION_GENETICS_HELIX
           PracticalLabType.ECOLOGY_ENERGY_PYRAMID, PracticalLabType.BIOGEOCHEMICAL_SOIL_LAB ->
             SectionVisualMode.ECOLOGY_NITROGEN_PYRAMID
@@ -311,12 +329,16 @@ private fun sectionAnimationLabel(mode: SectionVisualMode, sectionIndex: Int): S
     SectionVisualMode.BASE_MODULAR_CLOCK -> "Animated Model • Base Weights & Modular Cycle"
     SectionVisualMode.PARABOLA_CALCULUS -> "Animated Model • Gradient Tangent & Curve Integral"
     SectionVisualMode.CIRCLE_TRIG_COMPASS -> "Animated Model • Angular Locus & Trigonometric Unit"
-    SectionVisualMode.STATISTICS_BELL_OGIVE -> "Animated Model • Distribution Curve & Matrix Grid"
+    SectionVisualMode.STATISTICS_BELL_OGIVE -> "Animated Model • Probability Bell Curve & Dispersion"
+    SectionVisualMode.VENN_MATRIX_GRID -> "Animated Model • Venn Intersection & Matrix Determinant"
     SectionVisualMode.BOHR_BOND_LATTICE -> "Animated Model • Valence Orbitals & Molecular Link"
-    SectionVisualMode.TITRATION_GAS_PISTON -> "Animated Model • Titration Curve & Gas Chamber"
-    SectionVisualMode.KINETICS_ELECTROLYSIS -> "Animated Model • Catalyst Barrier & Electrode Flow"
+    SectionVisualMode.TITRATION_GAS_PISTON -> "Animated Model • Titration Curve & Equivalence Jump"
+    SectionVisualMode.GAS_PISTON_CHAMBER -> "Animated Model • Gas Piston Compression & Molecular Speed"
+    SectionVisualMode.KINETICS_ELECTROLYSIS -> "Animated Model • Catalyst Energy Barrier & Equilibrium"
+    SectionVisualMode.ELECTROLYSIS_CELL -> "Animated Model • Electrolytic Cell Ion Discharge"
     SectionVisualMode.CELL_OSMOSIS_ENZYME -> "Animated Model • Membrane Transport & Enzyme Rate"
-    SectionVisualMode.CIRCULATION_GENETICS_HELIX -> "Animated Model • Biological Cycle & Genetic Flow"
+    SectionVisualMode.CIRCULATION_GENETICS_HELIX -> "Animated Model • DNA Helix & Mendelian Allele Pairing"
+    SectionVisualMode.HEART_NEPHRON_CYCLE -> "Animated Model • Double Cardiac & Nephron Osmoregulation"
     SectionVisualMode.ECOLOGY_NITROGEN_PYRAMID -> "Animated Model • Trophic Transfer & Cycle Flux"
     SectionVisualMode.SYNTAX_STRESS_PHONETICS ->
       if (sectionIndex % 2 == 0) "Animated Model • Clause Structure & Grammar Scope"
@@ -597,6 +619,27 @@ private fun DrawScope.drawSectionAnimation(
       drawLabel(tm, "Mean μ, Quartiles & Spread σ", 16f, 6f, primary, true)
     }
 
+    SectionVisualMode.VENN_MATRIX_GRID -> {
+      val cy = h * 0.54f
+      val r = h * 0.28f
+      val shift = (osc - 0.5f) * 18f
+      val leftC = Offset(w * 0.24f - shift * 0.4f, cy)
+      val rightC = Offset(w * 0.36f + shift * 0.4f, cy)
+      drawCircle(primary.copy(alpha = 0.25f), r, leftC)
+      drawCircle(primary, r, leftC, style = Stroke(2.2f))
+      drawCircle(secondary.copy(alpha = 0.25f), r, rightC)
+      drawCircle(secondary, r, rightC, style = Stroke(2.2f))
+      // Right: 2x2 Matrix determinant sweep (ad - bc)
+      val mx = w * 0.62f
+      val mw = 34f
+      val mh = 22f
+      drawRoundRect(tertiary.copy(alpha = 0.24f), Offset(mx, h * 0.30f), Size(mw, mh), CornerRadius(4f))
+      drawRoundRect(tertiary.copy(alpha = 0.24f), Offset(mx + mw + 8f, h * 0.30f + mh + 6f), Size(mw, mh), CornerRadius(4f))
+      drawRoundRect(grid.copy(alpha = 0.4f), Offset(mx + mw + 8f, h * 0.30f), Size(mw, mh), CornerRadius(4f))
+      drawRoundRect(grid.copy(alpha = 0.4f), Offset(mx, h * 0.30f + mh + 6f), Size(mw, mh), CornerRadius(4f))
+      drawLabel(tm, "A∩B & det(ad−bc)", 16f, 6f, primary, true)
+    }
+
     SectionVisualMode.BOHR_BOND_LATTICE -> {
       val cx = w * 0.34f
       val cy = h * 0.54f
@@ -632,6 +675,22 @@ private fun DrawScope.drawSectionAnimation(
       drawLabel(tm, "Equivalence Jump & Indicator Endpoint", ax0, 6f, primary, true)
     }
 
+    SectionVisualMode.GAS_PISTON_CHAMBER -> {
+      val cylLeft = w * 0.16f
+      val cylTop = h * 0.26f
+      val cylW = w * 0.68f
+      val cylH = h * 0.52f
+      drawRoundRect(primary.copy(alpha = 0.6f), Offset(cylLeft, cylTop), Size(cylW, cylH), CornerRadius(8f), style = Stroke(2.8f))
+      val pistonX = cylLeft + cylW * (0.42f + 0.44f * (1f - osc))
+      drawLine(secondary, Offset(pistonX, cylTop + 2f), Offset(pistonX, cylTop + cylH - 2f), 8f, StrokeCap.Round)
+      for (k in 0..5) {
+        val px = cylLeft + 14f + ((phase * 1.3f + k * 0.21f) % 1f) * (pistonX - cylLeft - 24f).coerceAtLeast(18f)
+        val py = cylTop + 12f + (((k * 37) % 100) / 100f) * (cylH - 24f)
+        drawCircle(if (k % 2 == 0) tertiary else primary, 4.5f, Offset(px, py))
+      }
+      drawLabel(tm, "PV = nRT • Higher Compression = More Wall Collisions", cylLeft, 6f, primary, true)
+    }
+
     SectionVisualMode.KINETICS_ELECTROLYSIS -> {
       val sX = 24f
       val eX = w - 24f
@@ -648,6 +707,24 @@ private fun DrawScope.drawSectionAnimation(
       drawPath(peakCat, success, style = Stroke(3.2f))
       drawCircle(primary, 6f, Offset(sX + (eX - sX) * osc, h * 0.42f + 16f * sin(osc * PI.toFloat())))
       drawLabel(tm, "Lowered Ea (Catalyst) / ΔH Unchanged", 16f, 6f, success, true)
+    }
+
+    SectionVisualMode.ELECTROLYSIS_CELL -> {
+      val tankLeft = w * 0.22f
+      val tankW = w * 0.56f
+      val tankTop = h * 0.28f
+      val tankH = h * 0.50f
+      drawRoundRect(primary.copy(alpha = 0.14f), Offset(tankLeft, tankTop + 8f), Size(tankW, tankH - 8f), CornerRadius(8f))
+      drawRoundRect(primary.copy(alpha = 0.7f), Offset(tankLeft, tankTop), Size(tankW, tankH), CornerRadius(8f), style = Stroke(2.5f))
+      val cathX = tankLeft + 24f
+      val anodX = tankLeft + tankW - 24f
+      drawLine(secondary, Offset(cathX, tankTop - 6f), Offset(cathX, tankTop + tankH - 8f), 6f)
+      drawLine(error, Offset(anodX, tankTop - 6f), Offset(anodX, tankTop + tankH - 8f), 6f)
+      // Cations (+) migrate left to cathode, Anions (-) migrate right to anode
+      val ionSpan = anodX - cathX - 24f
+      drawCircle(secondary, 6f, Offset(anodX - 12f - ionSpan * phase, h * 0.50f))
+      drawCircle(error, 6f, Offset(cathX + 12f + ionSpan * phase, h * 0.64f))
+      drawLabel(tm, "Cathode (−) Attracts Cations | Anode (+) Oxidizes Anions", 12f, 6f, primary, true)
     }
 
     SectionVisualMode.CELL_OSMOSIS_ENZYME -> {
@@ -693,7 +770,20 @@ private fun DrawScope.drawSectionAnimation(
       }
       drawPath(p1, primary, style = Stroke(3f))
       drawPath(p2, secondary, style = Stroke(3f))
-      drawLabel(tm, "Genetic Allele Pairing & Cycle Flow", 16f, 6f, primary, true)
+      drawLabel(tm, "DNA Helix Base Pairing & Allele Inheritance", 16f, 6f, primary, true)
+    }
+
+    SectionVisualMode.HEART_NEPHRON_CYCLE -> {
+      // Double circulation figure-of-eight pulse loop: Lungs <-> Heart <-> Body
+      val cx = w * 0.5f
+      val cy = h * 0.54f
+      val rx = w * 0.28f
+      drawOval(primary.copy(alpha = 0.65f), Offset(cx - rx, h * 0.24f), Size(rx, h * 0.56f), style = Stroke(3f))
+      drawOval(error.copy(alpha = 0.65f), Offset(cx, h * 0.24f), Size(rx, h * 0.56f), style = Stroke(3f))
+      val theta = phase * 2f * PI.toFloat()
+      drawCircle(primary, 6.5f, Offset((cx - rx * 0.5f) + (rx * 0.5f) * cos(theta), cy + (h * 0.28f) * sin(theta)))
+      drawCircle(error, 6.5f, Offset((cx + rx * 0.5f) + (rx * 0.5f) * cos(-theta), cy + (h * 0.28f) * sin(-theta)))
+      drawLabel(tm, "Deoxygenated (RA/RV)  |  Oxygenated (LA/LV)", 16f, 6f, error, true)
     }
 
     SectionVisualMode.ECOLOGY_NITROGEN_PYRAMID -> {

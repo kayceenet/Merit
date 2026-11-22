@@ -49,6 +49,8 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Quiz
@@ -117,6 +119,7 @@ import com.example.ui.components.TopRightMenuButton
 import com.example.ui.components.rememberLessonTtsController
 import com.example.ui.labs.PracticalLabWorkspace
 import com.example.ui.theme.semanticColors
+import com.example.ui.viewmodel.LessonQuizSessionState
 
 @Composable
 fun LessonClassroomScreen(
@@ -125,6 +128,13 @@ fun LessonClassroomScreen(
   nextLesson: Lesson? = null,
   themePreferences: ThemePreferences = ThemePreferences(),
   dueReviewsCount: Int = 0,
+  quizSession: LessonQuizSessionState = LessonQuizSessionState(),
+  microDrillSelections: Map<String, Int> = emptyMap(),
+  onSelectQuizAnswer: (String, Int) -> Unit = { _, _ -> },
+  onToggleQuizHint: (String) -> Unit = {},
+  onSubmitQuiz: () -> Unit = {},
+  onRetryQuiz: () -> Unit = {},
+  onSelectMicroDrillOption: (Int, Int, Int) -> Unit = { _, _, _ -> },
   onSetThemeMode: (ThemeMode) -> Unit = {},
   onSetThemePalette: (ThemePalette) -> Unit = {},
   onSetHighContrastBoost: (Boolean) -> Unit = {},
@@ -132,11 +142,12 @@ fun LessonClassroomScreen(
   onSetFontSizeScale: (FontSizeScale) -> Unit = {},
   onSetLineSpacingScale: (LineSpacingScale) -> Unit = {},
   onSetBoldEquations: (Boolean) -> Unit = {},
+  onSetTtsSpeechRate: (Float) -> Unit = {},
   onOpenMenu: (() -> Unit)? = null,
   onBack: () -> Unit,
   onMarkPillarComplete: (LessonPillar, Long?) -> Unit,
   onSaveNote: (title: String, content: String) -> Unit,
-  onEarnLabXp: (xpDelta: Int, missionCompleted: Boolean) -> Unit = { _, _ -> },
+  onEarnLabXp: (xpDelta: Int, roundIndex: Int, accuracyPct: Int, missionCompleted: Boolean) -> Unit = { _, _, _, _ -> },
   onOpenNextLesson: ((Lesson) -> Unit)? = null,
 ) {
   BackHandler(onBack = onBack)
@@ -162,6 +173,10 @@ fun LessonClassroomScreen(
   val semantics = MaterialTheme.semanticColors
   val classroomRatio = completedSteps.size / LessonPillar.entries.size.toFloat()
   val ttsController = rememberLessonTtsController()
+
+  LaunchedEffect(themePreferences.ttsSpeechRate) {
+    ttsController.updateSpeechRate(themePreferences.ttsSpeechRate)
+  }
 
   LaunchedEffect(lesson.id, selectedPillar) {
     ttsController.stop()
@@ -365,6 +380,14 @@ fun LessonClassroomScreen(
             isProjectVerified = isProjectVerified,
             ttsController = ttsController,
             scrollState = remember(lesson.id, selectedPillar) { ScrollState(0) },
+            quizSession = quizSession,
+            microDrillSelections = microDrillSelections,
+            onSelectQuizAnswer = onSelectQuizAnswer,
+            onToggleQuizHint = onToggleQuizHint,
+            onSubmitQuiz = onSubmitQuiz,
+            onRetryQuiz = onRetryQuiz,
+            onSelectMicroDrillOption = onSelectMicroDrillOption,
+            onSetTtsSpeechRate = onSetTtsSpeechRate,
             modifier = Modifier.weight(1f).fillMaxHeight(),
             onSaveNote = onSaveNote,
             onMarkExerciseComplete = { score -> onMarkPillarComplete(selectedPillar, score) },
@@ -569,6 +592,14 @@ fun LessonClassroomScreen(
             isProjectVerified = isProjectVerified,
             ttsController = ttsController,
             scrollState = bodyScrollState,
+            quizSession = quizSession,
+            microDrillSelections = microDrillSelections,
+            onSelectQuizAnswer = onSelectQuizAnswer,
+            onToggleQuizHint = onToggleQuizHint,
+            onSubmitQuiz = onSubmitQuiz,
+            onRetryQuiz = onRetryQuiz,
+            onSelectMicroDrillOption = onSelectMicroDrillOption,
+            onSetTtsSpeechRate = onSetTtsSpeechRate,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             onSaveNote = onSaveNote,
             onMarkExerciseComplete = { score -> onMarkPillarComplete(selectedPillar, score) },
@@ -741,15 +772,26 @@ private fun LessonPillarBody(
   isProjectVerified: Boolean,
   ttsController: LessonTtsController,
   scrollState: ScrollState,
+  quizSession: LessonQuizSessionState,
+  microDrillSelections: Map<String, Int>,
+  onSelectQuizAnswer: (String, Int) -> Unit,
+  onToggleQuizHint: (String) -> Unit,
+  onSubmitQuiz: () -> Unit,
+  onRetryQuiz: () -> Unit,
+  onSelectMicroDrillOption: (Int, Int, Int) -> Unit,
+  onSetTtsSpeechRate: (Float) -> Unit,
   onSaveNote: (title: String, content: String) -> Unit,
   onMarkExerciseComplete: (Long?) -> Unit,
-  onEarnLabXp: (xpDelta: Int, missionCompleted: Boolean) -> Unit = { _, _ -> },
+  onEarnLabXp: (xpDelta: Int, roundIndex: Int, accuracyPct: Int, missionCompleted: Boolean) -> Unit = { _, _, _, _ -> },
   onOpenNextLesson: ((Lesson) -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
   val semantics = MaterialTheme.semanticColors
   val sectionTtsKey = "pillar_${lesson.id}_${selectedPillar.key}"
-  val isSectionSpeaking = ttsController.isSpeaking && ttsController.activeUtteranceKey == sectionTtsKey
+  val isSectionActive =
+    (ttsController.isSpeaking || ttsController.isPaused) &&
+      ttsController.activeUtteranceKey == sectionTtsKey
+  val localDrillSelections = remember(lesson.id) { mutableStateMapOf<String, Int>() }
 
   Column(
     modifier =
@@ -773,13 +815,13 @@ private fun LessonPillarBody(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        if (ttsController.isSpeaking) {
+        if (ttsController.isSpeaking || ttsController.isPaused) {
           Surface(
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(99.dp),
             modifier =
               Modifier.clip(RoundedCornerShape(99.dp))
-                .clickable { ttsController.cycleSpeed() }
+                .clickable { ttsController.cycleSpeed(onSetTtsSpeechRate) }
                 .testTag("tts_speed_button"),
           ) {
             Text(
@@ -790,10 +832,37 @@ private fun LessonPillarBody(
               modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             )
           }
+          Surface(
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            shape = RoundedCornerShape(99.dp),
+            modifier =
+              Modifier.clip(RoundedCornerShape(99.dp))
+                .clickable { ttsController.togglePauseResume() }
+                .testTag("tts_pause_resume_button"),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+              Icon(
+                imageVector = if (ttsController.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                contentDescription = if (ttsController.isPaused) "Resume audio" else "Pause audio",
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(14.dp),
+              )
+              Text(
+                text = if (ttsController.isPaused) "Resume" else "Pause",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontWeight = FontWeight.Bold,
+              )
+            }
+          }
         }
         Surface(
           color =
-            if (isSectionSpeaking) MaterialTheme.colorScheme.primary
+            if (isSectionActive) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.primaryContainer,
           shape = RoundedCornerShape(99.dp),
           modifier =
@@ -812,18 +881,18 @@ private fun LessonPillarBody(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
           ) {
             Icon(
-              imageVector = if (isSectionSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
-              contentDescription = if (isSectionSpeaking) "Stop audio" else "Listen to section",
+              imageVector = if (isSectionActive) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+              contentDescription = if (isSectionActive) "Stop audio" else "Listen to section",
               tint =
-                if (isSectionSpeaking) MaterialTheme.colorScheme.onPrimary
+                if (isSectionActive) MaterialTheme.colorScheme.onPrimary
                 else MaterialTheme.colorScheme.onPrimaryContainer,
               modifier = Modifier.size(16.dp),
             )
             Text(
-              text = if (isSectionSpeaking) "Stop" else "Listen",
+              text = if (isSectionActive) "Stop" else "Listen",
               style = MaterialTheme.typography.labelSmall,
               color =
-                if (isSectionSpeaking) MaterialTheme.colorScheme.onPrimary
+                if (isSectionActive) MaterialTheme.colorScheme.onPrimary
                 else MaterialTheme.colorScheme.onPrimaryContainer,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
@@ -1060,22 +1129,27 @@ private fun LessonPillarBody(
               )
             }
             if (block.microDrills.isNotEmpty()) {
-              val checkedDrills = remember(lesson.id, idx) { mutableStateMapOf<Int, Boolean>() }
+              val solvedCount =
+                block.microDrills.indices.count { dIdx ->
+                  val key = "${lesson.id}_${idx}_$dIdx"
+                  val choice = microDrillSelections[key] ?: localDrillSelections[key] ?: -1
+                  choice == block.microDrills[dIdx].correctIndex
+                }
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
               ) {
                 Surface(
                   color =
-                    if (checkedDrills.size >= block.microDrills.size) semantics.successContainer
+                    if (solvedCount >= block.microDrills.size) semantics.successContainer
                     else MaterialTheme.colorScheme.surfaceVariant,
                   shape = RoundedCornerShape(99.dp),
                 ) {
                   Text(
-                    text = "Quick Checks: ${checkedDrills.size}/${block.microDrills.size}",
+                    text = "Quick Checks: $solvedCount/${block.microDrills.size}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color =
-                      if (checkedDrills.size >= block.microDrills.size) semantics.onSuccessContainer
+                      if (solvedCount >= block.microDrills.size) semantics.onSuccessContainer
                       else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
@@ -1083,12 +1157,18 @@ private fun LessonPillarBody(
                 }
               }
               block.microDrills.forEachIndexed { drillIdx, drill ->
+                val drillKey = "${lesson.id}_${idx}_$drillIdx"
+                val persistedChoice = microDrillSelections[drillKey] ?: localDrillSelections[drillKey] ?: -1
                 ConceptMicroDrillCard(
                   lessonId = lesson.id,
                   sectionIndex = idx,
                   drillIndex = drillIdx,
                   drill = drill,
-                  onAnswered = { checkedDrills[drillIdx] = true },
+                  selectedOption = persistedChoice,
+                  onSelectOption = { optIdx ->
+                    localDrillSelections[drillKey] = optIdx
+                    onSelectMicroDrillOption(idx, drillIdx, optIdx)
+                  },
                 )
               }
             }
@@ -1758,6 +1838,11 @@ private fun LessonPillarBody(
           isAlreadyMastered = progress?.isCompleted == true,
           passThresholdPercent = passThresholdPercent,
           nextLesson = nextLesson,
+          quizSession = quizSession,
+          onSelectAnswer = onSelectQuizAnswer,
+          onToggleHint = onToggleQuizHint,
+          onSubmitQuiz = onSubmitQuiz,
+          onRetryQuiz = onRetryQuiz,
           onGraded = { pct -> onMarkExerciseComplete(pct) },
           onOpenNextLesson = onOpenNextLesson,
         )
@@ -2206,26 +2291,41 @@ private fun InlineExerciseSection(
   isAlreadyMastered: Boolean,
   passThresholdPercent: Long,
   nextLesson: Lesson?,
+  quizSession: LessonQuizSessionState = LessonQuizSessionState(),
+  onSelectAnswer: (String, Int) -> Unit = { _, _ -> },
+  onToggleHint: (String) -> Unit = {},
+  onSubmitQuiz: () -> Unit = {},
+  onRetryQuiz: () -> Unit = {},
   onGraded: (Long) -> Unit,
   onOpenNextLesson: ((Lesson) -> Unit)?,
 ) {
-  val selectedAnswers = remember(lessonId) { mutableStateMapOf<String, Int>() }
-  val hintShown = remember(lessonId) { mutableStateMapOf<String, Boolean>() }
-  var submitted by remember(lessonId) { mutableStateOf(false) }
-  var attemptCount by remember(lessonId) { mutableIntStateOf(0) }
-  var retryNonce by remember(lessonId) { mutableIntStateOf(0) }
-  var seenIds by remember(lessonId) { mutableStateOf(emptySet<String>()) }
-  var lastRoundIds by remember(lessonId) { mutableStateOf(emptySet<String>()) }
+  val useExternalSession = quizSession.activeQuestions.isNotEmpty()
+  val localSelectedAnswers = remember(lessonId) { mutableStateMapOf<String, Int>() }
+  val localHintShown = remember(lessonId) { mutableStateMapOf<String, Boolean>() }
+  var localSubmitted by remember(lessonId) { mutableStateOf(false) }
+  var localAttemptCount by remember(lessonId) { mutableIntStateOf(0) }
+  var localRetryNonce by remember(lessonId) { mutableIntStateOf(0) }
+  var localSeenIds by remember(lessonId) { mutableStateOf(emptySet<String>()) }
+  var localLastRoundIds by remember(lessonId) { mutableStateOf(emptySet<String>()) }
   val batchSize = minOf(5, questions.size).coerceAtLeast(1)
-  val activeQuestions =
-    remember(lessonId, retryNonce, questions) {
+  val fallbackActiveQuestions =
+    remember(lessonId, localRetryNonce, questions) {
       QuestionShuffler.prepareFreshQuestionSet(
         pool = questions,
         count = batchSize,
-        previouslySeenIds = seenIds,
-        lastRoundIds = lastRoundIds,
+        previouslySeenIds = localSeenIds,
+        lastRoundIds = localLastRoundIds,
       )
     }
+
+  val activeQuestions = if (useExternalSession) quizSession.activeQuestions else fallbackActiveQuestions
+  val selectedAnswers: Map<String, Int> =
+    if (useExternalSession) quizSession.selectedAnswers else localSelectedAnswers
+  val hintShown: Map<String, Boolean> =
+    if (useExternalSession) quizSession.hintShown else localHintShown
+  val submitted = if (useExternalSession) quizSession.submitted else localSubmitted
+  val attemptCount = if (useExternalSession) quizSession.attemptCount else localAttemptCount
+
   val questionWeights =
     remember(activeQuestions.size) {
       when (activeQuestions.size) {
@@ -2325,7 +2425,10 @@ private fun InlineExerciseSection(
                 .clip(RoundedCornerShape(12.dp))
                 .background(bgColor)
                 .border(1.5.dp, borderColor, RoundedCornerShape(12.dp))
-                .clickable(enabled = !submitted) { selectedAnswers[q.id] = optIdx }
+                .clickable(enabled = !submitted) {
+                  if (useExternalSession) onSelectAnswer(q.id, optIdx)
+                  else localSelectedAnswers[q.id] = optIdx
+                }
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2359,7 +2462,12 @@ private fun InlineExerciseSection(
         }
 
         if (!submitted) {
-          TextButton(onClick = { hintShown[q.id] = !(hintShown[q.id] ?: false) }) {
+          TextButton(
+            onClick = {
+              if (useExternalSession) onToggleHint(q.id)
+              else localHintShown[q.id] = !(localHintShown[q.id] ?: false)
+            }
+          ) {
             Text(if (hintShown[q.id] == true) "Hide Hint" else "Show Academic Hint")
           }
           if (hintShown[q.id] == true) {
@@ -2411,12 +2519,16 @@ private fun InlineExerciseSection(
     if (!submitted) {
       Button(
         onClick = {
-          submitted = true
-          attemptCount++
-          val roundIds = activeQuestions.map { it.id }.toSet()
-          val updatedSeen = seenIds + roundIds
-          seenIds = if (updatedSeen.size >= questions.size) roundIds else updatedSeen
-          lastRoundIds = roundIds
+          if (useExternalSession) {
+            onSubmitQuiz()
+          } else {
+            localSubmitted = true
+            localAttemptCount++
+            val roundIds = activeQuestions.map { it.id }.toSet()
+            val updatedSeen = localSeenIds + roundIds
+            localSeenIds = if (updatedSeen.size >= questions.size) roundIds else updatedSeen
+            localLastRoundIds = roundIds
+          }
           val totalMarks = questionWeights.sum().coerceAtLeast(1)
           val earnedMarks =
             activeQuestions.mapIndexed { idx, q ->
@@ -2523,10 +2635,14 @@ private fun InlineExerciseSection(
           }
           OutlinedButton(
             onClick = {
-              selectedAnswers.clear()
-              hintShown.clear()
-              submitted = false
-              retryNonce++
+              if (useExternalSession) {
+                onRetryQuiz()
+              } else {
+                localSelectedAnswers.clear()
+                localHintShown.clear()
+                localSubmitted = false
+                localRetryNonce++
+              }
             },
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("retry_inline_exercise"),
             shape = RoundedCornerShape(10.dp),
@@ -2538,10 +2654,14 @@ private fun InlineExerciseSection(
         } else {
           Button(
             onClick = {
-              selectedAnswers.clear()
-              hintShown.clear()
-              submitted = false
-              retryNonce++
+              if (useExternalSession) {
+                onRetryQuiz()
+              } else {
+                localSelectedAnswers.clear()
+                localHintShown.clear()
+                localSubmitted = false
+                localRetryNonce++
+              }
             },
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("retry_inline_exercise"),
             shape = RoundedCornerShape(10.dp),
@@ -2567,9 +2687,9 @@ private fun ConceptMicroDrillCard(
   sectionIndex: Int,
   drillIndex: Int,
   drill: MicroDrill,
-  onAnswered: () -> Unit = {},
+  selectedOption: Int,
+  onSelectOption: (Int) -> Unit,
 ) {
-  var selectedOption by remember(lessonId, sectionIndex, drillIndex) { mutableIntStateOf(-1) }
   var showHint by remember(lessonId, sectionIndex, drillIndex) { mutableStateOf(false) }
   val semantics = MaterialTheme.semanticColors
   val answered = selectedOption >= 0
@@ -2677,8 +2797,7 @@ private fun ConceptMicroDrillCard(
             .border(1.dp, border, RoundedCornerShape(9.dp))
             .minimumInteractiveComponentSize()
             .clickable {
-              selectedOption = optIdx
-              onAnswered()
+              onSelectOption(optIdx)
             }
             .padding(horizontal = 10.dp, vertical = 9.dp)
             .testTag("micro_drill_${sectionIndex}_${drillIndex}_opt_$optIdx"),

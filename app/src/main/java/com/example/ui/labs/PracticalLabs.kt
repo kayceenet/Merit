@@ -51,7 +51,7 @@ fun PracticalLabWorkspace(
   labType: PracticalLabType,
   labBrief: String,
   externalResources: List<VerifiedExternalResource> = emptyList(),
-  onGamifiedRewardEarned: (xpDelta: Int, missionCompleted: Boolean) -> Unit = { _, _ -> },
+  onGamifiedRewardEarned: (xpDelta: Int, roundIndex: Int, accuracyPct: Int, missionCompleted: Boolean) -> Unit = { _, _, _, _ -> },
   modifier: Modifier = Modifier,
 ) {
   val protocol = remember(lessonId, labType) { AcademyLabProtocols.protocolFor(lessonId, labType.title) }

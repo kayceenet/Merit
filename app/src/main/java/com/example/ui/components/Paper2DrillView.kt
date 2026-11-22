@@ -382,6 +382,14 @@ private fun Paper2PromptCard(
             }
           }
 
+          if (earnedMarks > 0 && studentWorking.trim().length < 15) {
+            Text(
+              text = "Write at least 15 characters of working above to qualify for Paper 2 XP when saving.",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
               onClick = { onSaveWorkingAndScore(studentWorking, checkedIndices, earnedMarks) },
@@ -421,14 +429,22 @@ private fun evaluatePaper2WorkingKeywords(working: String, prompt: Paper2Prompt)
     "with", "from", "that", "this", "then", "when", "into", "using", "value", "step", "mark",
     "correct", "state", "find", "calculate", "show", "give", "formula", "answer", "unit", "units",
   )
+  val shortSciTerms = setOf("ph", "emf", "atp", "dna", "rna", "mol", "gdp", "gnp", "stp", "oh", "ke", "pe", "pd")
   val rawSource = (prompt.rubricSteps.map { it.description } + prompt.modelSolution).joinToString(" ")
   val keywords =
-    Regex("""[A-Za-z0-9²³ΩΔμ%]+""")
+    Regex("""[A-Za-z0-9²³ΩΔμ%]+(?:[=/^-][A-Za-z0-9²³ΩΔμ%+-]+)*""")
       .findAll(rawSource)
-      .map { it.value }
-      .filter { token -> token.length >= 4 && token.lowercase() !in stopWords }
+      .map { it.value.trim('.', ',', ';', ':', '(', ')') }
+      .filter { token ->
+        val lower = token.lowercase()
+        lower !in stopWords &&
+          (token.length >= 4 ||
+            (token.length >= 2 &&
+              (token.any { it.isUpperCase() || it.isDigit() || it in setOf('=', '/', 'Ω', 'Δ', 'μ', '²', '³') } ||
+                lower in shortSciTerms)))
+      }
       .distinctBy { it.lowercase() }
-      .take(8)
+      .take(10)
       .toList()
   val normalizedWorking = working.lowercase()
   val matched = keywords.filter { kw -> normalizedWorking.contains(kw.lowercase()) }

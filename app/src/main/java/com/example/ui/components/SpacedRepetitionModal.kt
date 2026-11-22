@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.SpacedReviewCardEntity
+import com.example.data.repository.SpacedRepetitionScheduler
 import com.example.ui.theme.semanticColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -260,15 +261,19 @@ fun SpacedRepetitionModal(
         }
 
         if (answerRevealed) {
+          val d0 = SpacedRepetitionScheduler.previewNextIntervalDays(currentCard, 0)
+          val d1 = SpacedRepetitionScheduler.previewNextIntervalDays(currentCard, 1)
+          val d2 = SpacedRepetitionScheduler.previewNextIntervalDays(currentCard, 2)
+          val d3 = SpacedRepetitionScheduler.previewNextIntervalDays(currentCard, 3)
           val ratingRows =
             listOf(
               listOf(
-                Triple(0, "Again • 1d", semantics.coralAccent.copy(alpha = 0.88f) to Color.White),
-                Triple(1, "Hard • 2d", semantics.coralAccent to Color.White),
+                Triple(0, "Again • ${d0}d", semantics.coralAccent.copy(alpha = 0.88f) to Color.White),
+                Triple(1, "Hard • ${d1}d", semantics.coralAccent to Color.White),
               ),
               listOf(
-                Triple(2, "Good • 3d+", semantics.indigoAccent to Color.White),
-                Triple(3, "Excellent • 7d+", MaterialTheme.colorScheme.primary to Color.White),
+                Triple(2, "Good • ${d2}d", semantics.indigoAccent to Color.White),
+                Triple(3, "Excellent • ${d3}d", MaterialTheme.colorScheme.primary to Color.White),
               ),
             )
           Column(

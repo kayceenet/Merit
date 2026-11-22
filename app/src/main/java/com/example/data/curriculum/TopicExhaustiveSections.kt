@@ -7,7 +7,11 @@ package com.example.data.curriculum
  */
 object TopicExhaustiveSections {
 
-  fun extraFor(lessonId: String): List<ConceptBlock> = sections[lessonId].orEmpty()
+  fun extraFor(lessonId: String): List<ConceptBlock> =
+    sections[lessonId]
+      ?: TopicExhaustiveSectionsPart2.sections[lessonId]
+      ?: TopicExhaustiveSectionsPart3.sections[lessonId]
+      ?: emptyList()
 
   private val sections: Map<String, List<ConceptBlock>> =
     mapOf(

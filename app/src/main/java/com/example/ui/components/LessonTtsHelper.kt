@@ -28,72 +28,143 @@ class LessonTtsController {
   var isSpeaking by mutableStateOf(false)
     internal set
 
+  var isPaused by mutableStateOf(false)
+    internal set
+
   var activeUtteranceKey by mutableStateOf<String?>(null)
     internal set
 
-  var speechRate by mutableFloatStateOf(1.0f)
+  var speechRate by mutableFloatStateOf(0.96f)
     private set
 
   private var tts: TextToSpeech? = null
   private val mainHandler = Handler(Looper.getMainLooper())
+  private var activeChunks: List<String> = emptyList()
+  private var currentChunkIndex: Int = 0
+  private var currentSessionToken: String = ""
 
   internal fun attach(engine: TextToSpeech?) {
     tts = engine
   }
 
-  fun cycleSpeed() {
-    speechRate =
-      when {
-        speechRate < 0.95f -> 1.0f
-        speechRate < 1.15f -> 1.25f
-        else -> 0.85f
-      }
+  fun updateSpeechRate(rate: Float) {
+    val clamped = rate.coerceIn(0.65f, 1.6f)
+    if (kotlin.math.abs(speechRate - clamped) < 0.005f) return
+    speechRate = clamped
     runCatching { tts?.setSpeechRate(speechRate) }
+    if (isSpeaking && !isPaused && activeChunks.isNotEmpty()) {
+      enqueueChunksFrom(currentChunkIndex)
+    }
+  }
+
+  fun cycleSpeed(onRateChanged: (Float) -> Unit = {}) {
+    val next =
+      when {
+        speechRate < 0.88f -> 0.96f
+        speechRate < 1.06f -> 1.15f
+        speechRate < 1.24f -> 1.30f
+        else -> 0.80f
+      }
+    updateSpeechRate(next)
+    onRateChanged(next)
   }
 
   fun toggleSpeak(utteranceKey: String, rawText: String) {
-    if (isSpeaking && activeUtteranceKey == utteranceKey) {
+    if ((isSpeaking || isPaused) && activeUtteranceKey == utteranceKey) {
       stop()
       return
     }
     speak(utteranceKey, rawText)
   }
 
+  fun togglePauseResume() {
+    when {
+      isSpeaking -> pause()
+      isPaused -> resume()
+    }
+  }
+
+  fun pause() {
+    if (!isSpeaking || activeChunks.isEmpty()) return
+    isPaused = true
+    isSpeaking = false
+    runCatching { tts?.stop() }
+  }
+
+  fun resume() {
+    if (!isPaused || activeChunks.isEmpty()) return
+    isPaused = false
+    isSpeaking = true
+    enqueueChunksFrom(currentChunkIndex.coerceIn(0, activeChunks.lastIndex))
+  }
+
   fun speak(utteranceKey: String, rawText: String) {
-    val engine = tts ?: return
-    if (!isReady) return
+    if (tts == null || !isReady) return
     val spoken = LessonSpeechFormatter.prepareForSpeech(rawText)
     if (spoken.isBlank()) return
 
-    val id = "utme_tts_${UUID.randomUUID()}"
     activeUtteranceKey = utteranceKey
+    activeChunks = chunkSpeechText(spoken, maxLen = 1400)
+    currentChunkIndex = 0
+    isPaused = false
     isSpeaking = true
+    enqueueChunksFrom(0)
+  }
+
+  private fun enqueueChunksFrom(startIdx: Int) {
+    val engine = tts ?: return
+    if (!isReady || activeChunks.isEmpty()) return
+    val token = "utme_tts_${UUID.randomUUID().toString().take(8)}"
+    currentSessionToken = token
     runCatching {
       engine.setSpeechRate(speechRate)
-      // Chunk very long sections safely below TextToSpeech.getMaxSpeechInputLength() (~4000 chars)
-      val chunks = chunkSpeechText(spoken, maxLen = 3400)
-      chunks.forEachIndexed { idx, chunk ->
-        val queueMode = if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-        val chunkId = if (idx == chunks.lastIndex) id else "${id}_part_$idx"
-        engine.speak(chunk, queueMode, null, chunkId)
+      for (idx in startIdx until activeChunks.size) {
+        val queueMode = if (idx == startIdx) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+        val chunkId = "${token}_chunk_$idx"
+        engine.speak(activeChunks[idx], queueMode, null, chunkId)
       }
     }.onFailure {
       isSpeaking = false
+      isPaused = false
       activeUtteranceKey = null
+      activeChunks = emptyList()
+      currentSessionToken = ""
     }
   }
 
   fun stop() {
     isSpeaking = false
+    isPaused = false
     activeUtteranceKey = null
+    activeChunks = emptyList()
+    currentChunkIndex = 0
+    currentSessionToken = ""
     runCatching { tts?.stop() }
   }
 
+  internal fun onUtteranceStarted(utteranceId: String?) {
+    if (utteranceId == null) return
+    val parts = utteranceId.split("_chunk_")
+    if (parts.size == 2 && parts[0] == currentSessionToken) {
+      val idx = parts[1].toIntOrNull() ?: return
+      mainHandler.post { currentChunkIndex = idx }
+    }
+  }
+
   internal fun onUtteranceFinished(utteranceId: String?) {
-    if (utteranceId == null || !utteranceId.contains("_part_")) {
-      mainHandler.post {
+    if (utteranceId == null) return
+    val parts = utteranceId.split("_chunk_")
+    if (parts.size != 2 || parts[0] != currentSessionToken) return
+    val idx = parts[1].toIntOrNull() ?: return
+    mainHandler.post {
+      if (isPaused || parts[0] != currentSessionToken) return@post
+      if (idx >= activeChunks.lastIndex) {
         isSpeaking = false
+        isPaused = false
         activeUtteranceKey = null
+        activeChunks = emptyList()
+        currentChunkIndex = 0
+        currentSessionToken = ""
       }
     }
   }
@@ -136,7 +207,10 @@ fun rememberLessonTtsController(): LessonTtsController {
               }
               engine.setOnUtteranceProgressListener(
                 object : UtteranceProgressListener() {
-                  override fun onStart(utteranceId: String?) {}
+                  override fun onStart(utteranceId: String?) {
+                    controller.onUtteranceStarted(utteranceId)
+                  }
+
                   override fun onDone(utteranceId: String?) {
                     controller.onUtteranceFinished(utteranceId)
                   }
@@ -172,15 +246,21 @@ object LessonSpeechFormatter {
 
   fun prepareForSpeech(raw: String): String {
     if (raw.isBlank()) return ""
-    var s = ScientificNotationEngine.normalizeMarkup(raw)
+    // Convert LaTeX fractions into natural spoken "numerator over denominator" prior to slash normalization
+    var pre = replaceFracsForSpeech(raw)
+    var s = ScientificNotationEngine.normalizeMarkup(pre)
     s = s.replace(Regex("""\^\{2\}"""), " squared")
     s = s.replace(Regex("""\^\{3\}"""), " cubed")
     s = s.replace(Regex("""\^\{([^}]+)\}"""), " to the power of $1")
+    // Separate multi-element chemical formulas around subscripts (e.g., H_{2}O -> H 2 O, CO_{2} -> C O 2)
+    s = s.replace(Regex("""([A-Za-z])_\{([^}]+)\}(?=[A-Za-z])"""), "$1 $2 ")
     s = s.replace(Regex("""_\{([^}]+)\}"""), " $1")
     s = s.replace(Regex("""√\(([^)]+)\)"""), "square root of $1")
     s = s.replace("√", "square root of ")
+    s = s.replace(Regex("""\b(\d+(?:\.\d+)?)\s*K\b"""), "$1 Kelvin")
     s =
       s.replace("⇌", " is in equilibrium with ")
+        .replace("⇔", " if and only if ")
         .replace("⇒", " implies ")
         .replace("→", " yields ")
         .replace("←", " from ")
@@ -188,22 +268,98 @@ object LessonSpeechFormatter {
         .replace("≤", " is less than or equal to ")
         .replace("≠", " is not equal to ")
         .replace("≈", " is approximately equal to ")
+        .replace("≡", " is identical to ")
         .replace("∝", " is proportional to ")
+        .replace("∈", " is in ")
+        .replace("∉", " is not in ")
+        .replace("⊆", " is a subset of or equal to ")
+        .replace("⊂", " is a subset of ")
+        .replace("∪", " union ")
+        .replace("∩", " intersection ")
+        .replace("∅", " empty set ")
+        .replace("∀", " for all ")
+        .replace("∃", " there exists ")
+        .replace("∴", " therefore ")
+        .replace("∵", " because ")
+        .replace("⊥", " is perpendicular to ")
+        .replace("∠", " angle ")
+        .replace("∫", " integral of ")
+        .replace("∑", " sum of ")
+        .replace("Σ", " sum of ")
+        .replace("∞", " infinity ")
         .replace("×", " times ")
         .replace("÷", " divided by ")
         .replace("±", " plus or minus ")
         .replace("Δ", " delta ")
+        .replace("α", " alpha ")
+        .replace("β", " beta ")
+        .replace("γ", " gamma ")
+        .replace("δ", " delta ")
+        .replace("ε", " epsilon ")
         .replace("θ", " theta ")
         .replace("π", " pi ")
         .replace("λ", " lambda ")
+        .replace("η", " eta ")
+        .replace("ρ", " rho ")
+        .replace("σ", " sigma ")
+        .replace("τ", " tau ")
+        .replace("φ", " phi ")
+        .replace("ω", " omega ")
         .replace("μ", " micro ")
         .replace("Ω", " ohms ")
         .replace("°C", " degrees Celsius ")
+        .replace("°K", " Kelvin ")
         .replace("°", " degrees ")
         .replace("•", ". ")
         .replace("|", ". ")
     s = s.replace(Regex("""\s{2,}"""), " ")
     return s.trim()
+  }
+
+  private fun replaceFracsForSpeech(input: String): String {
+    var current = input
+    var guard = 0
+    while (current.contains("\\frac{") && guard < 8) {
+      guard++
+      val sb = StringBuilder()
+      var i = 0
+      var changed = false
+      while (i < current.length) {
+        if (current.startsWith("\\frac{", i)) {
+          val numClose = findBraceEnd(current, i + 5)
+          if (numClose != -1 && numClose + 1 < current.length && current[numClose + 1] == '{') {
+            val denClose = findBraceEnd(current, numClose + 1)
+            if (denClose != -1) {
+              val num = current.substring(i + 6, numClose).trim()
+              val den = current.substring(numClose + 2, denClose).trim()
+              sb.append(" $num over $den ")
+              i = denClose + 1
+              changed = true
+              continue
+            }
+          }
+        }
+        sb.append(current[i])
+        i++
+      }
+      current = sb.toString()
+      if (!changed) break
+    }
+    return current
+  }
+
+  private fun findBraceEnd(text: String, openIdx: Int): Int {
+    var depth = 0
+    for (i in openIdx until text.length) {
+      when (text[i]) {
+        '{' -> depth++
+        '}' -> {
+          depth--
+          if (depth == 0) return i
+        }
+      }
+    }
+    return -1
   }
 
   fun buildConceptSpeechText(block: ConceptBlock): String =

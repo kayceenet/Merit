@@ -77,6 +77,7 @@ import com.example.ui.components.StudioGradientProgressBanner
 import com.example.ui.components.StudioSubjectGradientCard
 import com.example.ui.components.TopRightMenuButton
 import com.example.ui.theme.semanticColors
+import com.example.ui.viewmodel.computeProjectedUtmeScore
 import kotlin.math.roundToInt
 
 private enum class MaterialsSubTab(val label: String) {
@@ -157,8 +158,7 @@ fun HomeDashboardScreen(
 
   val avgAccuracy =
     if (attempts.isEmpty()) 0 else attempts.map { it.percentage.toInt() }.average().roundToInt()
-  val projectedJamb =
-    if (attempts.isEmpty()) 260 else (180 + (avgAccuracy * 2.2)).roundToInt().coerceIn(160, 400)
+  val projectedJamb = remember(attempts) { computeProjectedUtmeScore(attempts) }
   val recentWeakTopic = attempts.firstOrNull()?.weakTopics?.firstOrNull()
   val recentWeakSubjectId =
     remember(attempts, recentWeakTopic, nextLesson.subjectId) {
@@ -817,11 +817,12 @@ fun HomeDashboardScreen(
             ) {
               StudioGradientProgressBanner(
                 badgeText = "UTME READINESS PROJECTION",
-                title = "$projectedJamb / 400 Score",
+                title = if (projectedJamb != null) "$projectedJamb / 400 Score" else "— / 400",
                 subtitle =
-                  if (attempts.isEmpty()) "Take your 1st mock to calibrate projected UTME aggregate"
+                  if (projectedJamb == null) "Take your 1st mock to calibrate projected UTME aggregate"
                   else "$avgAccuracy% accuracy across ${attempts.size} logged mocks",
-                progressPercent = ((projectedJamb * 100f) / 400f).roundToInt(),
+                progressPercent =
+                  if (projectedJamb != null) ((projectedJamb * 100f) / 400f).roundToInt() else 0,
                 onClick = onOpenUtmeCombo,
               )
 

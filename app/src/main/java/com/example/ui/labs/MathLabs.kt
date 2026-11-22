@@ -23,12 +23,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.example.data.curriculum.PracticalLabType
 import com.example.ui.components.ScientificText
 import com.example.ui.theme.semanticColors
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -388,7 +392,24 @@ private fun CircleTheoremWorkbenchLab() {
   val outline = MaterialTheme.colorScheme.outlineVariant
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(145.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(145.dp)
+          .pointerInput(Unit) {
+            detectTapGestures { pos ->
+              val frac = ((pos.x - size.width * 0.25f) / (size.width * 0.5f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+              circAngleDeg = (20 + (frac * 60f).roundToInt()).coerceIn(20, 80)
+            }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val frac = ((change.position.x - size.width * 0.25f) / (size.width * 0.5f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+              circAngleDeg = (20 + (frac * 60f).roundToInt()).coerceIn(20, 80)
+            }
+          }
+    ) {
       val center = Offset(size.width / 2f, size.height * 0.54f)
       val r = size.height * 0.42f
       drawCircle(outline, radius = r, center = center, style = Stroke(3.5f))
@@ -397,10 +418,12 @@ private fun CircleTheoremWorkbenchLab() {
       val topPt = Offset(center.x + (circAngleDeg - 45) * 1.4f, center.y - r * 0.92f)
       drawLine(primary, leftPt, topPt, strokeWidth = 4f)
       drawLine(primary, rightPt, topPt, strokeWidth = 4f)
+      drawCircle(primary, radius = 8f, center = topPt)
       drawLine(tertiary, leftPt, center, strokeWidth = 4f)
       drawLine(tertiary, rightPt, center, strokeWidth = 4f)
       drawCircle(tertiary, radius = 6f, center = center)
     }
+    Text("Tip: Drag the circumference vertex horizontally or use the slider.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Circumference θ" to "${circAngleDeg}°",
@@ -481,7 +504,29 @@ private fun TrigBearingCompassLab() {
   val outline = MaterialTheme.colorScheme.outlineVariant
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(135.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(135.dp)
+          .pointerInput(Unit) {
+            fun bearingFrom(pos: Offset): Int {
+              val cx = size.width / 2f
+              val cy = size.height / 2f
+              val deg = (atan2((pos.x - cx).toDouble(), (cy - pos.y).toDouble()) * 180.0 / PI).roundToInt()
+              return ((deg % 360) + 360) % 360
+            }
+            detectTapGestures { bearingDeg = bearingFrom(it) }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val cx = size.width / 2f
+              val cy = size.height / 2f
+              val deg = (atan2((change.position.x - cx).toDouble(), (cy - change.position.y).toDouble()) * 180.0 / PI).roundToInt()
+              bearingDeg = ((deg % 360) + 360) % 360
+            }
+          }
+    ) {
       val c = Offset(size.width / 2f, size.height / 2f)
       val r = size.height * 0.42f
       drawCircle(outline, radius = r, center = c, style = Stroke(3f))
@@ -489,8 +534,9 @@ private fun TrigBearingCompassLab() {
       drawLine(outline, Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = 2f)
       val tip = Offset(c.x + r * cos(rad).toFloat(), c.y - r * sin(rad).toFloat())
       drawLine(primary, c, tip, strokeWidth = 5f)
-      drawCircle(primary, radius = 7f, center = tip)
+      drawCircle(primary, radius = 8f, center = tip)
     }
+    Text("Tip: Drag or tap around the compass dial to rotate the bearing needle.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Bearing" to String.format("%03d°", bearingDeg),
@@ -523,7 +569,33 @@ private fun CoordinateLineLab() {
   val outline = MaterialTheme.colorScheme.outlineVariant
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(130.dp)) {
+    Canvas(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(130.dp)
+          .pointerInput(Unit) {
+            fun snapPoint(pos: Offset) {
+              val ox = 36f
+              val oy = size.height - 26f
+              val sx = ((size.width - 68f) / 10f).coerceAtLeast(1f)
+              val sy = ((oy - 20f) / 10f).coerceAtLeast(1f)
+              x2 = ((pos.x - ox) / sx).roundToInt().coerceIn(2, 9).toFloat()
+              y2 = ((oy - pos.y) / sy).roundToInt().coerceIn(1, 9).toFloat()
+            }
+            detectTapGestures { snapPoint(it) }
+          }
+          .pointerInput(Unit) {
+            detectDragGestures { change, _ ->
+              change.consume()
+              val ox = 36f
+              val oy = size.height - 26f
+              val sx = ((size.width - 68f) / 10f).coerceAtLeast(1f)
+              val sy = ((oy - 20f) / 10f).coerceAtLeast(1f)
+              x2 = ((change.position.x - ox) / sx).roundToInt().coerceIn(2, 9).toFloat()
+              y2 = ((oy - change.position.y) / sy).roundToInt().coerceIn(1, 9).toFloat()
+            }
+          }
+    ) {
       val ox = 36f
       val oy = size.height - 26f
       drawLine(outline, Offset(ox, 12f), Offset(ox, oy + 10f), strokeWidth = 2f)
@@ -534,8 +606,9 @@ private fun CoordinateLineLab() {
       val p2 = Offset(ox + x2 * scaleX, oy - y2 * scaleY)
       drawLine(primary, p1, p2, strokeWidth = 5f)
       drawCircle(primary, radius = 7f, center = p1)
-      drawCircle(primary, radius = 7f, center = p2)
+      drawCircle(primary, radius = 9f, center = p2)
     }
+    Text("Tip: Tap or drag anywhere on the coordinate grid to move Point B.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabMetricBanner(
       listOf(
         "Gradient m" to (gradient?.let { String.format("%.2f", it) } ?: "Undefined"),

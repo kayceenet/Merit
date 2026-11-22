@@ -48,6 +48,9 @@ test("Unauthenticated caller cannot read or write any user collections", async (
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("lessonProgress").get());
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("examAttempts").get());
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("studyNotes").get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("spacedReviewCards").get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("paper2Attempts").get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("syncState").doc("preferences").get());
 });
 
 test("Owner can create and update their own UserProfile with valid schema", async () => {
@@ -96,7 +99,7 @@ test("Shadow Update & Ghost Field rejected on UserProfile", async () => {
   );
 });
 
-test("Cross-user isolation prevents Bob from reading or writing Alice's data", async () => {
+test("Cross-user isolation prevents Bob from reading or writing Alice's data across all subcollections", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).set({
@@ -128,6 +131,9 @@ test("Cross-user isolation prevents Bob from reading or writing Alice's data", a
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("lessonProgress").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("spacedReviewCards").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("paper2Attempts").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("syncState").doc("preferences").get());
   await assertFails(
     bobDb.collection("users").doc(ALICE_UID).collection("studyNotes").doc("note_1").set({
       userId: BOB_UID,
@@ -136,6 +142,7 @@ test("Cross-user isolation prevents Bob from reading or writing Alice's data", a
       title: "Hijack",
       content: "Test",
       isBookmarked: false,
+      isDeleted: false,
       createdAt: pastTimestamp(),
       updatedAt: pastTimestamp(),
     })
@@ -184,7 +191,7 @@ test("ExamAttempts are immutable once created and reject invalid counts", async 
   );
 });
 
-test("StudyNotes CRUD enforces ownership and size bounds", async () => {
+test("StudyNotes CRUD enforces ownership, tombstone soft delete, and size bounds", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const noteRef = aliceDb.collection("users").doc(ALICE_UID).collection("studyNotes").doc("note_01");
 
@@ -196,6 +203,7 @@ test("StudyNotes CRUD enforces ownership and size bounds", async () => {
       title: "Discriminant Formula",
       content: "D = b^2 - 4ac determines real vs complex roots.",
       isBookmarked: true,
+      isDeleted: false,
       createdAt: pastTimestamp(),
       updatedAt: pastTimestamp(),
     })
@@ -206,7 +214,17 @@ test("StudyNotes CRUD enforces ownership and size bounds", async () => {
       title: "Quadratic Discriminant",
       content: "D > 0 gives two distinct real roots.",
       isBookmarked: false,
+      isDeleted: true,
+      deletedAt: Date.now(),
       updatedAt: pastTimestamp(),
+    })
+  );
+
+  // Tampered future timestamp rejected
+  await assertFails(
+    noteRef.update({
+      title: "Future",
+      updatedAt: new Date(Date.now() + 60000),
     })
   );
 
@@ -215,6 +233,121 @@ test("StudyNotes CRUD enforces ownership and size bounds", async () => {
   );
 
   await assertSucceeds(noteRef.delete());
+});
+
+test("SpacedReviewCards, Paper2Attempts, and SyncState preferences validate strictly", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+
+  const cardRef = aliceDb.collection("users").doc(ALICE_UID).collection("spacedReviewCards").doc("pq_phy_01");
+  await assertSucceeds(
+    cardRef.set({
+      userId: ALICE_UID,
+      subjectId: "physics",
+      lessonId: "phys_01_units",
+      questionId: "pq_phy_01",
+      topic: "Scalars & Vectors",
+      prompt: "Distinguish velocity from speed.",
+      answer: "Velocity is speed in a specified direction.",
+      explanation: "Vector quantities carry both magnitude and direction.",
+      intervalDays: 1,
+      easeFactor: 2.5,
+      repetitions: 0,
+      dueAtMillis: Date.now(),
+      lastReviewedAtMillis: 0,
+      createdAt: pastTimestamp(),
+      updatedAt: pastTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    cardRef.update({
+      intervalDays: 3,
+      easeFactor: 2.65,
+      repetitions: 1,
+      dueAtMillis: Date.now() + 3 * 86400000,
+      lastReviewedAtMillis: Date.now(),
+      updatedAt: pastTimestamp(),
+    })
+  );
+  await assertFails(
+    cardRef.update({
+      questionId: "hijack_id",
+      updatedAt: pastTimestamp(),
+    })
+  );
+
+  const p2Ref = aliceDb.collection("users").doc(ALICE_UID).collection("paper2Attempts").doc("p2_phy_proj");
+  await assertSucceeds(
+    p2Ref.set({
+      userId: ALICE_UID,
+      promptId: "p2_phy_proj",
+      subjectId: "physics",
+      topic: "WAEC",
+      studentWorking: "u = 40 m/s, angle 30 deg, T = 2u sin(30)/g",
+      checkedStepIndicesJson: "[0,1]",
+      earnedMarks: 7,
+      totalMarks: 10,
+      createdAt: pastTimestamp(),
+      updatedAt: pastTimestamp(),
+    })
+  );
+  await assertFails(
+    p2Ref.update({
+      earnedMarks: 12,
+      updatedAt: pastTimestamp(),
+    })
+  );
+
+  const syncRef = aliceDb.collection("users").doc(ALICE_UID).collection("syncState").doc("preferences");
+  await assertSucceeds(
+    syncRef.set({
+      userId: ALICE_UID,
+      completedLabIdsJson: "[\"VERNIER_CALIPER\",\"TITRATION_ENDPOINT\"]",
+      placementPassedSubjects: ["physics", "mathematics"],
+      themeMode: "DARK",
+      themePalette: "EMERALD_SCHOLAR",
+      highContrastBoost: false,
+      useDynamicColor: false,
+      fontSizeScale: "STANDARD",
+      lineSpacingScale: "RELAXED",
+      boldEquations: true,
+      cbtSecondsPerQuestion: 60,
+      cbtAutoAdvance: false,
+      cbtShowCalculator: true,
+      shuffleOptionsOnRetry: true,
+      masteryPassPercent: 80,
+      dailyXpTarget: 100,
+      spacedReviewBatchSize: 10,
+      ttsSpeechRate: 1.0,
+      createdAt: pastTimestamp(),
+      updatedAt: pastTimestamp(),
+    })
+  );
+
+  // Reject arbitrary document id in syncState
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("syncState").doc("other_doc").set({
+      userId: ALICE_UID,
+      completedLabIdsJson: "[]",
+      placementPassedSubjects: [],
+      themeMode: "SYSTEM",
+      themePalette: "ROYAL_INDIGO",
+      highContrastBoost: false,
+      useDynamicColor: true,
+      fontSizeScale: "STANDARD",
+      lineSpacingScale: "STANDARD",
+      boldEquations: false,
+      cbtSecondsPerQuestion: 60,
+      cbtAutoAdvance: false,
+      cbtShowCalculator: true,
+      shuffleOptionsOnRetry: true,
+      masteryPassPercent: 80,
+      dailyXpTarget: 100,
+      spacedReviewBatchSize: 10,
+      ttsSpeechRate: 0.96,
+      createdAt: pastTimestamp(),
+      updatedAt: pastTimestamp(),
+    })
+  );
 });
 
 test("NECO and ALL examType values succeed and invalid list items at index > 0 fail", async () => {

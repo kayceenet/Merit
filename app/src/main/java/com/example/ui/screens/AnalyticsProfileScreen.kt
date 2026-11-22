@@ -76,6 +76,7 @@ import com.example.data.model.UserProfile
 import com.example.ui.components.StudioActionTile
 import com.example.ui.components.TopRightMenuButton
 import com.example.ui.theme.semanticColors
+import com.example.ui.viewmodel.computeProjectedUtmeScore
 import kotlin.math.roundToInt
 
 private data class SubjectPerformanceStat(
@@ -580,9 +581,7 @@ fun AnalyticsProfileScreen(
 
       // UTME University Course Cutoff Readiness Card
       item {
-        val projectedUtme =
-          if (attempts.isEmpty()) 260
-          else (180 + (avgScore * 2.2)).roundToInt().coerceIn(160, 400)
+        val projectedUtme = remember(attempts) { computeProjectedUtmeScore(attempts) }
         val benchmarks =
           listOf(
             "Medicine & Surgery" to 300,
@@ -613,8 +612,8 @@ fun AnalyticsProfileScreen(
               )
               Text(
                 text =
-                  if (attempts.isEmpty()) "Baseline projection — take mocks to calibrate"
-                  else "Projected from $avgScore% CBT mock accuracy",
+                  if (projectedUtme == null) "Calibrate after 1st mock"
+                  else "Calibrated from $avgScore% CBT accuracy across ${attempts.size} mock(s)",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -624,7 +623,7 @@ fun AnalyticsProfileScreen(
               shape = RoundedCornerShape(99.dp),
             ) {
               Text(
-                text = "$projectedUtme / 400",
+                text = if (projectedUtme != null) "$projectedUtme / 400" else "— / 400",
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Bold,
@@ -633,7 +632,7 @@ fun AnalyticsProfileScreen(
             }
           }
           benchmarks.forEach { (course, cutoff) ->
-            val meetsCutoff = projectedUtme >= cutoff
+            val meetsCutoff = projectedUtme != null && projectedUtme >= cutoff
             Row(
               modifier =
                 Modifier.fillMaxWidth()
@@ -659,7 +658,12 @@ fun AnalyticsProfileScreen(
                 fontWeight = FontWeight.SemiBold,
               )
               Text(
-                text = if (meetsCutoff) "$cutoff+ Ready" else "Target $cutoff (+${cutoff - projectedUtme})",
+                text =
+                  when {
+                    projectedUtme == null -> "Calibrate after 1st mock"
+                    meetsCutoff -> "$cutoff+ Ready"
+                    else -> "Target $cutoff (+${cutoff - projectedUtme})"
+                  },
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = if (meetsCutoff) semantics.success else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold,

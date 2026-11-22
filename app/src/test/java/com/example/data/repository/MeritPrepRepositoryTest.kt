@@ -576,9 +576,20 @@ class MeritPrepRepositoryTest {
   @Test
   fun `expanded past question bank provides 60 plus english jamb items and persists diagram specs`() =
     runTest(testDispatcher) {
+      val entities = com.example.data.curriculum.CurriculumEntityMapper.buildPastQuestionEntities()
+      val entityIds = entities.map { it.id }
+      assertEquals(entityIds.size, entityIds.distinct().size)
+
+      val lessonExerciseIds =
+        CurriculumCatalog.tracks.flatMap { it.allLessons }.flatMap { it.exercises }.map { it.id }.toSet()
+
       repository.seedCurriculumIfNeeded()
-      val englishJamb = repository.fetchPastQuestionsForCbt("english", "JAMB")
-      assertTrue("Expected >= 60 English JAMB pool items, got ${englishJamb.size}", englishJamb.size >= 60)
+      CurriculumCatalog.tracks.forEach { track ->
+        val jambPool = repository.fetchPastQuestionsForCbt(track.id, "JAMB")
+        val minRequired = if (track.id == "english") 60 else 40
+        assertTrue("Expected >= $minRequired JAMB items for ${track.id}, got ${jambPool.size}", jambPool.size >= minRequired)
+        assertTrue(jambPool.none { it.id in lessonExerciseIds })
+      }
 
       val allPool =
         CurriculumCatalog.tracks.flatMap { repository.fetchPastQuestionsForCbt(it.id, "ALL") }
@@ -663,5 +674,43 @@ class MeritPrepRepositoryTest {
       awaitStage(freshViewModel, CbtExamStage.SUMMARY)
       advanceUntilIdle()
       assertEquals(null, repository.getActiveCbtSessionOnce(uid))
+    }
+
+  @Test
+  fun `projected utme returns null without attempts and gamified xp deduplicates claimed events`() =
+    runTest(testDispatcher) {
+      assertEquals(null, com.example.ui.viewmodel.computeProjectedUtmeScore(emptyList()))
+
+      val uid = UserProfile.DEFAULT_PROFILE_ID
+      repository.ensureProfile(uid, "Bola").getOrThrow()
+
+      val attempt =
+        com.example.data.model.ExamAttempt(
+          id = "att_1",
+          userId = uid,
+          examType = "JAMB",
+          subjectId = "physics",
+          subjectTitle = "Physics",
+          correctCount = 32L,
+          totalQuestions = 40L,
+          percentage = 80L,
+          durationSeconds = 900L,
+        )
+      assertEquals(320, com.example.ui.viewmodel.computeProjectedUtmeScore(listOf(attempt)))
+
+      // First claim for round 0 with accuracy >= 60 succeeds and awards 20 XP
+      val firstClaim = repository.awardGamifiedLabXp(uid, "phys_01_units", roundIndex = 0, accuracyPct = 85, xpDelta = 20L).getOrThrow()
+      assertTrue(firstClaim)
+      assertEquals(20L, repository.observeProfile(uid).first()!!.totalXp)
+
+      // Duplicate claim for same roundIndex returns false and adds 0 XP
+      val duplicateClaim = repository.awardGamifiedLabXp(uid, "phys_01_units", roundIndex = 0, accuracyPct = 100, xpDelta = 20L).getOrThrow()
+      assertFalse(duplicateClaim)
+      assertEquals(20L, repository.observeProfile(uid).first()!!.totalXp)
+
+      // Different round index succeeds cleanly
+      val round1Claim = repository.awardGamifiedLabXp(uid, "phys_01_units", roundIndex = 1, accuracyPct = 90, xpDelta = 25L).getOrThrow()
+      assertTrue(round1Claim)
+      assertEquals(45L, repository.observeProfile(uid).first()!!.totalXp)
     }
 }
