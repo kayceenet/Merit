@@ -380,6 +380,16 @@ class CurriculumAndSpeechFormatTest {
       "Expected phys_03_kinematics to include PROJECTILE_TRAJECTORY diagram item",
       phys03.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.PROJECTILE_TRAJECTORY },
     )
+
+    val phys04 = verifiedById.getValue("phys_04_newton_equilibrium")
+    assertEquals(7, phys04.concepts.size)
+    assertEquals(14, phys04.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys04.exercises.size)
+    assertEquals(5, phys04.workedExamples.size)
+    assertTrue(
+      "Expected phys_04_newton_equilibrium to include MOMENTS_BEAM_BALANCE diagram item",
+      phys04.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.MOMENTS_BEAM_BALANCE },
+    )
   }
 
   @Test
@@ -388,7 +398,7 @@ class CurriculumAndSpeechFormatTest {
       CurriculumCatalog.tracks
         .flatMap { it.allLessons }
         .filter { it.syllabusAlignment != null }
-    assertTrue(verifiedLessons.size >= 3)
+    assertTrue(verifiedLessons.size >= 4)
     verifiedLessons.flatMap { it.exercises }.forEach { original ->
       val originalPairs = original.options.zip(original.optionExplanations).toMap()
       assertEquals(original.options.size, originalPairs.size)

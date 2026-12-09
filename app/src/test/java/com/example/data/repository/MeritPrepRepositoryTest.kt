@@ -723,6 +723,7 @@ class MeritPrepRepositoryTest {
         "phys_01_units" to 13,
         "phys_02_vectors" to 13,
         "phys_03_kinematics" to 14,
+        "phys_04_newton_equilibrium" to 14,
       ).forEach { (lessonId, expectedDrills) ->
         val persistedLesson = allPersisted.first { it.id == lessonId }
 

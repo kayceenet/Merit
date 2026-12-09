@@ -12,18 +12,18 @@ This file tracks honest, verifiable compliance with the **MeritPrep 2.0 Permanen
 
 | Subject | Track ID | Lessons in App | Verified (MP 2.0) | Legacy Baseline | Syllabus Status |
 |---|---|---:|---:|---:|---|
-| Physics | `physics` | 16 | **3** (`phys_01_units`, `phys_02_vectors`, `phys_03_kinematics`) | 13 | In Progress (Module 01) |
+| Physics | `physics` | 16 | **4** (`phys_01_units`, `phys_02_vectors`, `phys_03_kinematics`, `phys_04_newton_equilibrium`) | 12 | In Progress (Module 01 Complete!) |
 | Mathematics | `mathematics` | 15 | 0 | 15 | Pending |
 | Chemistry | `chemistry` | 15 | 0 | 15 | Pending |
 | Biology | `biology` | 15 | 0 | 15 | Pending |
 | Use of English | `english` | 15 | 0 | 15 | Pending |
 | Economics | `economics` | 10 | 0 | 10 | Pending |
 | Government | `government` | 10 | 0 | 10 | Pending |
-| **Total** | **7 subjects** | **96** | **3** | **93** | **3 / 96 Verified** |
+| **Total** | **7 subjects** | **96** | **4** | **92** | **4 / 96 Verified** |
 
 **Current Verified Resume Point for `CONTINUE`:**
-- **Last Completed:** `phys_03_kinematics` — *Motion Graphs, SUVAT Equations, Free Fall & Projectiles* (Physics, Module 01)
-- **Next Scheduled:** `phys_04_newton_equilibrium` — *Newton's Laws, Momentum, Impulse & Equilibrium of Moments* (Physics, Module 01)
+- **Last Completed:** `phys_04_newton_equilibrium` — *Newton's Laws, Momentum, Friction & Equilibrium* (Physics, Module 01 — Module 01 4/4 Complete!)
+- **Next Scheduled:** `phys_05_work_machines` — *Work, Energy, Power & Simple Machines* (Physics, Module 02)
 
 *(When the user provides a specific subject, textbook, or PDF source, prioritize that subject/source and mark source-derived vs supplementary explanations explicitly.)*
 
@@ -59,8 +59,11 @@ This file tracks honest, verifiable compliance with the **MeritPrep 2.0 Permanen
   - *JAMB Alignment:* Sec. 3 (Motion, Equations of Motion & Projectiles): types/causes of motion, average speed (harmonic mean), s–t/v–t/a–t graphs, SUVAT & n-th second distance, stopping distance & pursuit, vertical free fall, horizontal & oblique projectiles, complementary angles & R_max = 4H.
   - *WAEC Alignment:* Sec. I (Rectilinear Acceleration, Free Fall & Projectiles) + Paper 3 Ticker-Tape Timer & Free-Fall `h vs t²` (`g = 2 × slope`) determination.
   - *Implemented:* 7 comprehensive concept blocks (`keyDistinctions` + `examTestAngles`), 14 non-repeating inline Concept Checks with per-option right/wrong rationales, 5 progressively graded worked examples (trapezium, pursuit, cliff quadratic, horizontal relief drop, full oblique synthesis), 3-hint shot-put guided practice, 4 Nigerian scenarios, 4 misconceptions, upgraded **3-mode interactive Canvas Kinematics Lab** (*Oblique Projectile + complementary angle overlay, 3-stage v–t Trapezium area/slope lab, simultaneous Cliff Drop strobe test*), Kogi school-zone braking & airdrop project (3 bespoke checks), 12 original exam-style Mastery Quiz questions (fake 2024/2025 years removed) with per-option rationales & `PROJECTILE_TRAJECTORY` diagram item.
-- [ ] `phys_04_newton_equilibrium` — Legacy Baseline *(Next up on `CONTINUE`)*
-- [ ] `phys_05_work_machines` — Legacy Baseline
+- [x] **`phys_04_newton_equilibrium`** — *Newton's Laws, Momentum, Friction & Equilibrium* — **Verified (MP 2.0)**
+  - *JAMB Alignment:* Sec. 2.4–2.6 (Dynamics, Linear Momentum, Solid Friction & Equilibrium): contact vs field forces, inertia, F = ma = Δp/t, rebound impulse & F–t graphs, apparent weight in lifts, 3rd-law action–reaction pairs, Atwood pulleys, elastic vs inelastic collisions, recoil & rockets, static (self-adjusting)/limiting/kinetic friction, inclined planes (tan θ_c = μ_s), moments, couples, uniform/two-support beams, tipping limits, C.G. & stability.
+  - *WAEC Alignment:* Sec. I (Forces, Momentum Conservation, Friction, Moments, Centre of Gravity & Stability) + Paper 3 knife-edge uniform metre-rule practical (`d vs 1/m`, `M_r = S/a`) & irregular lamina plumb-line experiment.
+  - *Implemented:* 7 comprehensive concept blocks (`keyDistinctions` + `examTestAngles`), 14 non-repeating inline Concept Checks with per-option right/wrong rationales, 5 progressively graded worked examples (rebound impulse/F–t area, lift & Atwood pulley, head-on collision + K.E. loss, rough inclined plane, overhanging two-support tipping beam), 3-hint metre-rule guided practice, 4 Nigerian scenarios, 4 misconceptions, upgraded **3-mode interactive Canvas Dynamics & Equilibrium Lab** (*Uniform 100 cm Metre-Rule with rule weight toggle & auto-balance, 1D Inelastic vs Elastic Collision Bench tracking p & K.E., Rough Inclined Plane FBD with critical angle of repose*), Onitsha timber-bridge & crash-barrier project (3 bespoke checks), 12 original exam-style Mastery Quiz questions (fake 2024/2025 years removed) with per-option rationales & new `MOMENTS_BEAM_BALANCE` vector diagram schematic.
+- [ ] `phys_05_work_machines` — Legacy Baseline *(Next up on `CONTINUE`)*
 - [ ] `phys_06_shm_circular` — Legacy Baseline
 - [ ] `phys_07_fluids_elasticity` — Legacy Baseline
 - [ ] `phys_08_heat_expansion` — Legacy Baseline

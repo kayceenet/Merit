@@ -347,6 +347,7 @@ enum class QuestionDiagramSpec(val label: String) {
   ENZYME_TEMP_CURVE("Enzyme Activity Curve"),
   PUNNETT_GENETICS_GRID("Mendelian Inheritance Grid"),
   VERNIER_MICROMETER_SCALE("Vernier / Micrometer Scale"),
+  MOMENTS_BEAM_BALANCE("Metre-Rule Moments Schematic"),
 }
 
 data class PracticeQuestion(

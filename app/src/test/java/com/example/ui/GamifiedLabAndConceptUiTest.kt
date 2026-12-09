@@ -259,4 +259,45 @@ class GamifiedLabAndConceptUiTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("kin_lab_cliff_canvas").performScrollTo().assertIsDisplayed()
   }
+
+  @Test
+  fun `three-mode forces momentum moments lab switches rule collision and incline cleanly`() {
+    val phys04 = CurriculumCatalog.lessonById("phys_04_newton_equilibrium")!!
+    composeTestRule.setContent {
+      MeritPrepTheme(darkTheme = false, dynamicColor = false) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          PracticalLabWorkspace(
+            lessonId = phys04.id,
+            labType = PracticalLabType.TORQUE_MACHINES_LAB,
+            labBrief = phys04.labBrief,
+            externalResources = emptyList(),
+          )
+          com.example.ui.components.QuestionDiagramCard(
+            spec = com.example.data.curriculum.QuestionDiagramSpec.MOMENTS_BEAM_BALANCE,
+          )
+        }
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("force_lab_mode_moments").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("force_lab_moments_canvas").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("force_lab_toggle_rule_weight").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("force_lab_auto_balance").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("force_lab_moments_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("force_lab_mode_collision").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("force_lab_collision_canvas").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("force_lab_toggle_elastic").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("force_lab_collision_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("force_lab_mode_incline").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("force_lab_incline_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("question_diagram_moments_beam_balance").performScrollTo().assertIsDisplayed()
+  }
 }

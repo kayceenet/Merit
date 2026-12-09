@@ -44,6 +44,7 @@ fun QuestionDiagramCard(
 ) {
   val primary = MaterialTheme.colorScheme.primary
   val secondary = MaterialTheme.colorScheme.secondary
+  val tertiary = MaterialTheme.colorScheme.tertiary
   val ink = MaterialTheme.colorScheme.onSurface
   val muted = MaterialTheme.colorScheme.onSurfaceVariant
   val errorColor = MaterialTheme.colorScheme.error
@@ -72,6 +73,8 @@ fun QuestionDiagramCard(
         "Schematic: Monohybrid Punnett Matrix (Bb × Bb)"
       QuestionDiagramSpec.VERNIER_MICROMETER_SCALE ->
         "Schematic: Micrometer Screw Gauge Sleeve (4.5 mm) + Thimble (22 div)"
+      QuestionDiagramSpec.MOMENTS_BEAM_BALANCE ->
+        "Schematic: Uniform 100 cm Metre Rule (1.0 N at 20 cm, Pivot at 40 cm, W at 50 cm)"
     }
 
   Column(
@@ -304,6 +307,57 @@ fun QuestionDiagramCard(
           drawRect(secondary, Offset(w * 0.58f, yMid - 34f), Size(w * 0.24f, 68f), style = Stroke(3f))
           label("4.5 mm sleeve", w * 0.18f, yMid + 28f, subStyle)
           label("22 div", w * 0.62f, yMid - 8f)
+        }
+
+        QuestionDiagramSpec.MOMENTS_BEAM_BALANCE -> {
+          val beamY = h * 0.42f
+          val leftX = w * 0.08f
+          val beamW = w * 0.84f
+          fun cmToX(cm: Float): Float = leftX + (cm / 100f) * beamW
+
+          // Uniform metre rule bar
+          drawRect(primary.copy(alpha = 0.14f), Offset(leftX, beamY - 7f), Size(beamW, 14f))
+          drawRect(ink, Offset(leftX, beamY - 7f), Size(beamW, 14f), style = Stroke(2.5f))
+
+          // Knife-edge pivot triangle at 40 cm
+          val pivotX = cmToX(40f)
+          val pivotPath =
+            Path().apply {
+              moveTo(pivotX, beamY + 7f)
+              lineTo(pivotX - 12f, beamY + 32f)
+              lineTo(pivotX + 12f, beamY + 32f)
+              close()
+            }
+          drawPath(pivotPath, secondary.copy(alpha = 0.25f))
+          drawPath(pivotPath, secondary, style = Stroke(2.5f))
+          drawLine(ink, Offset(pivotX - 18f, beamY + 32f), Offset(pivotX + 18f, beamY + 32f), strokeWidth = 2.5f)
+
+          // Upward reaction arrow R at 40 cm
+          drawLine(secondary, Offset(pivotX, beamY - 8f), Offset(pivotX, beamY - 32f), strokeWidth = 2.8f)
+          drawLine(secondary, Offset(pivotX, beamY - 32f), Offset(pivotX - 5f, beamY - 24f), strokeWidth = 2.5f)
+          drawLine(secondary, Offset(pivotX, beamY - 32f), Offset(pivotX + 5f, beamY - 24f), strokeWidth = 2.5f)
+          label("R", pivotX + 5f, beamY - 36f)
+
+          // 1.0 N hanging load at 20 cm
+          val loadX = cmToX(20f)
+          drawLine(primary, Offset(loadX, beamY + 7f), Offset(loadX, beamY + 42f), strokeWidth = 2.8f)
+          drawLine(primary, Offset(loadX, beamY + 42f), Offset(loadX - 5f, beamY + 34f), strokeWidth = 2.5f)
+          drawLine(primary, Offset(loadX, beamY + 42f), Offset(loadX + 5f, beamY + 34f), strokeWidth = 2.5f)
+          label("1.0 N", loadX - 16f, beamY + 46f)
+
+          // Rule weight W at 50 cm midpoint
+          val cgX = cmToX(50f)
+          drawLine(tertiary, Offset(cgX, beamY + 7f), Offset(cgX, beamY + 42f), strokeWidth = 2.8f)
+          drawLine(tertiary, Offset(cgX, beamY + 42f), Offset(cgX - 5f, beamY + 34f), strokeWidth = 2.5f)
+          drawLine(tertiary, Offset(cgX, beamY + 42f), Offset(cgX + 5f, beamY + 34f), strokeWidth = 2.5f)
+          label("W", cgX - 5f, beamY + 46f)
+
+          // Ruler scale tick labels
+          label("0", leftX - 4f, beamY - 22f, subStyle)
+          label("20 cm", loadX - 16f, beamY - 22f, subStyle)
+          label("40", pivotX - 8f, beamY + 35f, subStyle)
+          label("50 cm", cgX - 6f, beamY - 22f, subStyle)
+          label("100", leftX + beamW - 18f, beamY - 22f, subStyle)
         }
       }
     }

@@ -91,44 +91,7 @@ private fun ProjectileKinematicsLab() {
 
 @Composable
 private fun MomentBalanceLab() {
-  var fLeft by remember { mutableFloatStateOf(40f) }
-  var dLeft by remember { mutableFloatStateOf(3.0f) }
-  var dRight by remember { mutableFloatStateOf(4.0f) }
-  val balancingFright = (fLeft * dLeft) / dRight
-  val acwTorque = fLeft * dLeft
-  val semantics = MaterialTheme.semanticColors
-
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    LabMetricBanner(
-      listOf(
-        "ACW Moment" to String.format(Locale.US, "%.1f N·m", acwTorque),
-        "Balancing CW F₂" to String.format(Locale.US, "%.1f N", balancingFright),
-        "Pivot Reaction" to String.format(Locale.US, "%.1f N", fLeft + balancingFright),
-      )
-    )
-    LabeledLabSlider(
-      label = "Left Force F_1",
-      valueText = "${fLeft.roundToInt()} N",
-      value = fLeft,
-      onValueChange = { fLeft = it },
-      valueRange = 10f..80f,
-    )
-    LabeledLabSlider(
-      label = "Left Lever Arm d_1",
-      valueText = String.format(Locale.US, "%.1f m", dLeft),
-      value = dLeft,
-      onValueChange = { dLeft = it },
-      valueRange = 0.5f..5.0f,
-    )
-    LabeledLabSlider(
-      label = "Right Lever Arm d_2",
-      valueText = String.format(Locale.US, "%.1f m", dRight),
-      value = dRight,
-      onValueChange = { dRight = it },
-      valueRange = 0.5f..5.0f,
-    )
-    ScientificText("Equilibrium requires ∑F = 0 and Clockwise Moment = Anticlockwise Moment.", color = semantics.success, style = MaterialTheme.typography.bodySmall)
-  }
+  ForcesMomentumMomentsLab()
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -1572,7 +1572,7 @@ class MeritPrepRepository(
   }
 
   internal companion object {
-    const val CURRENT_CURRICULUM_VERSION = 15
+    const val CURRENT_CURRICULUM_VERSION = 16
     private const val DAY_MILLIS = SpacedRepetitionScheduler.DAY_MILLIS
     private val INVALID_CARD_KEY_CHARS = Regex("[^a-zA-Z0-9_\\-]")
   }
