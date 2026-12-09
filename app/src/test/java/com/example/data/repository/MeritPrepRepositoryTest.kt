@@ -713,4 +713,43 @@ class MeritPrepRepositoryTest {
       assertTrue(round1Claim)
       assertEquals(45L, repository.observeProfile(uid).first()!!.totalXp)
     }
+
+  @Test
+  fun `room round trip preserves meritprep 2 syllabus alignment distinctions and per-option rationales`() =
+    runTest(testDispatcher) {
+      repository.seedCurriculumIfNeeded()
+      val allPersisted = repository.observeStructuredModules().first().flatMap { it.lessons }
+      mapOf(
+        "phys_01_units" to 13,
+        "phys_02_vectors" to 13,
+        "phys_03_kinematics" to 14,
+      ).forEach { (lessonId, expectedDrills) ->
+        val persistedLesson = allPersisted.first { it.id == lessonId }
+
+        val alignment = persistedLesson.syllabusAlignment
+        assertNotNull("Expected syllabusAlignment to survive Room persistence for $lessonId", alignment)
+        assertTrue(alignment!!.jambObjectives.isNotEmpty())
+        assertTrue(alignment.waecObjectives.isNotEmpty())
+        assertTrue(alignment.waecPracticalFocus.isNotBlank())
+        assertTrue(alignment.sourceReferences.isNotEmpty())
+
+        assertEquals(7, persistedLesson.concepts.size)
+        assertEquals(expectedDrills, persistedLesson.concepts.sumOf { it.microDrills.size })
+        persistedLesson.concepts.forEach { block ->
+          assertTrue("Missing persisted keyDistinctions on $lessonId/${block.heading}", block.keyDistinctions.isNotEmpty())
+          assertTrue("Missing persisted examTestAngles on $lessonId/${block.heading}", block.examTestAngles.isNotEmpty())
+          block.microDrills.forEach { drill ->
+            assertEquals(drill.options.size, drill.optionExplanations.size)
+            assertTrue(drill.optionExplanations.all { it.isNotBlank() })
+          }
+        }
+
+        assertEquals(12, persistedLesson.exercises.size)
+        persistedLesson.exercises.forEach { q ->
+          assertEquals(q.options.size, q.optionExplanations.size)
+          assertTrue(q.optionExplanations.all { it.isNotBlank() })
+          assertTrue(q.sourceBasis.isNotBlank())
+        }
+      }
+    }
 }

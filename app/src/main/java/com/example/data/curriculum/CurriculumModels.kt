@@ -276,12 +276,26 @@ data class TopicCheatSheet(
   val spacedRevisionDays: List<Int> = listOf(1, 3, 7, 14, 30),
 )
 
+data class SyllabusAlignment(
+  val jambSection: String,
+  val waecSection: String,
+  val jambObjectives: List<String>,
+  val waecObjectives: List<String>,
+  val overlapSummary: String,
+  val jambSpecificFocus: String,
+  val waecSpecificFocus: String,
+  val waecPracticalFocus: String = "",
+  val sourceReferences: List<String> = emptyList(),
+  val qualityStatus: String = "Verified (MeritPrep 2.0)",
+)
+
 data class MicroDrill(
   val prompt: String,
   val options: List<String>,
   val correctIndex: Int,
   val hint: String,
   val explanation: String,
+  val optionExplanations: List<String> = emptyList(),
 )
 
 data class VerifiedExternalResource(
@@ -302,6 +316,8 @@ data class ConceptBlock(
   val recap: String = "",
   val animationKey: String = "",
   val microDrills: List<MicroDrill> = emptyList(),
+  val keyDistinctions: List<String> = emptyList(),
+  val examTestAngles: List<String> = emptyList(),
 )
 
 data class WorkedExample(
@@ -349,6 +365,8 @@ data class PracticeQuestion(
   val remediationTip: String = "",
   val passageText: String? = null,
   val diagramSpec: QuestionDiagramSpec? = null,
+  val optionExplanations: List<String> = emptyList(),
+  val sourceBasis: String = "Original exam-style practice item",
 ) {
   val boardStyleLabel: String
     get() =
@@ -381,6 +399,7 @@ data class Lesson(
   val masteryProject: TopicMasteryProject? = null,
   val cheatSheet: TopicCheatSheet? = null,
   val externalResources: List<VerifiedExternalResource> = emptyList(),
+  val syllabusAlignment: SyllabusAlignment? = null,
 ) {
   companion object {
     const val ACADEMY_NANODEGREE =

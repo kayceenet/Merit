@@ -5,8 +5,10 @@ import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.curriculum.LessonPillar
 import com.example.data.curriculum.Paper2AndPlacementBank
 import com.example.data.curriculum.PracticalLabType
+import com.example.data.curriculum.QuestionShuffler
 import com.example.data.curriculum.TopicSectionFooters
 import com.example.data.curriculum.VerifiedResourceCatalog
+import kotlin.random.Random
 import com.example.ui.components.LessonSpeechFormatter
 import com.example.ui.labs.AcademyLabProtocols
 import com.example.ui.labs.GamifiedLabChallenges
@@ -284,5 +286,128 @@ class CurriculumAndSpeechFormatTest {
     assertTrue(setsAndCalc.contains("is in"))
     assertTrue(setsAndCalc.contains("union"))
     assertTrue(setsAndCalc.contains("integral of"))
+  }
+
+  @Test
+  fun `verified meritprep 2 lessons enforce syllabus alignment non-repeating drills per-option rationales and honest exam sourcing`() {
+    val verifiedLessons =
+      CurriculumCatalog.tracks
+        .flatMap { it.allLessons }
+        .map { AcademyCurriculumEnricher.enrich(it) }
+        .filter { it.syllabusAlignment != null }
+
+    assertTrue("Expected phys_01_units to be registered as MeritPrep 2.0 verified", verifiedLessons.any { it.id == "phys_01_units" })
+
+    verifiedLessons.forEach { lesson ->
+      val alignment = requireNotNull(lesson.syllabusAlignment)
+      assertTrue("${lesson.id}: missing jambSection", alignment.jambSection.isNotBlank())
+      assertTrue("${lesson.id}: missing waecSection", alignment.waecSection.isNotBlank())
+      assertTrue("${lesson.id}: missing jambObjectives", alignment.jambObjectives.isNotEmpty())
+      assertTrue("${lesson.id}: missing waecObjectives", alignment.waecObjectives.isNotEmpty())
+      assertTrue("${lesson.id}: missing overlapSummary", alignment.overlapSummary.isNotBlank())
+      assertTrue("${lesson.id}: missing jambSpecificFocus", alignment.jambSpecificFocus.isNotBlank())
+      assertTrue("${lesson.id}: missing waecSpecificFocus", alignment.waecSpecificFocus.isNotBlank())
+      assertTrue("${lesson.id}: missing sourceReferences", alignment.sourceReferences.isNotEmpty())
+
+      assertTrue("${lesson.id}: expected >= 6 deep concept blocks", lesson.concepts.size >= 6)
+      val seenPrompts = mutableSetOf<String>()
+      lesson.concepts.forEach { block ->
+        assertTrue("${lesson.id}/${block.heading}: missing keyDistinctions", block.keyDistinctions.isNotEmpty())
+        assertTrue("${lesson.id}/${block.heading}: missing examTestAngles", block.examTestAngles.isNotEmpty())
+        assertTrue("${lesson.id}/${block.heading}: every concept block must have inline concept checks", block.microDrills.isNotEmpty())
+        block.microDrills.forEach { drill ->
+          val normalizedPrompt = drill.prompt.trim().lowercase()
+          assertTrue(
+            "${lesson.id}: duplicate concept check prompt '${drill.prompt}'",
+            seenPrompts.add(normalizedPrompt),
+          )
+          assertEquals(
+            "${lesson.id}/${block.heading}: optionExplanations must match options count for '${drill.prompt.take(40)}'",
+            drill.options.size,
+            drill.optionExplanations.size,
+          )
+          assertTrue(
+            "${lesson.id}/${block.heading}: blank option explanation for '${drill.prompt.take(40)}'",
+            drill.optionExplanations.all { it.isNotBlank() },
+          )
+        }
+      }
+
+      assertTrue("${lesson.id}: expected >= 4 worked examples", lesson.workedExamples.size >= 4)
+      assertTrue("${lesson.id}: expected >= 3 real-world scenarios", lesson.scenarios.size >= 3)
+      assertTrue("${lesson.id}: expected >= 3 misconceptions", lesson.misconceptions.size >= 3)
+      assertTrue("${lesson.id}: expected >= 10 mastery quiz questions", lesson.exercises.size >= 10)
+
+      lesson.exercises.forEach { q ->
+        assertTrue("${lesson.id}/${q.id}: year must be <= 2023", q.year <= 2023)
+        assertTrue("${lesson.id}/${q.id}: missing honest sourceBasis", q.sourceBasis.isNotBlank())
+        assertEquals(
+          "${lesson.id}/${q.id}: exercise optionExplanations must match options count",
+          q.options.size,
+          q.optionExplanations.size,
+        )
+        assertTrue(
+          "${lesson.id}/${q.id}: blank exercise option explanation",
+          q.optionExplanations.all { it.isNotBlank() },
+        )
+      }
+    }
+
+    // Specific integrity assertions for verified MeritPrep 2.0 lessons
+    val verifiedById = verifiedLessons.associateBy { it.id }
+    val phys01 = verifiedById.getValue("phys_01_units")
+    assertEquals(7, phys01.concepts.size)
+    assertEquals(13, phys01.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys01.exercises.size)
+    assertEquals(5, phys01.workedExamples.size)
+
+    val phys02 = verifiedById.getValue("phys_02_vectors")
+    assertEquals(7, phys02.concepts.size)
+    assertEquals(13, phys02.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys02.exercises.size)
+    assertEquals(5, phys02.workedExamples.size)
+    assertTrue(
+      "Expected phys_02_vectors to include BEARING_COMPASS_TRIANGLE diagram item",
+      phys02.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.BEARING_COMPASS_TRIANGLE },
+    )
+
+    val phys03 = verifiedById.getValue("phys_03_kinematics")
+    assertEquals(7, phys03.concepts.size)
+    assertEquals(14, phys03.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys03.exercises.size)
+    assertEquals(5, phys03.workedExamples.size)
+    assertTrue(
+      "Expected phys_03_kinematics to include PROJECTILE_TRAJECTORY diagram item",
+      phys03.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.PROJECTILE_TRAJECTORY },
+    )
+  }
+
+  @Test
+  fun `question shuffler keeps optionExplanations aligned with shuffled options`() {
+    val verifiedLessons =
+      CurriculumCatalog.tracks
+        .flatMap { it.allLessons }
+        .filter { it.syllabusAlignment != null }
+    assertTrue(verifiedLessons.size >= 3)
+    verifiedLessons.flatMap { it.exercises }.forEach { original ->
+      val originalPairs = original.options.zip(original.optionExplanations).toMap()
+      assertEquals(original.options.size, originalPairs.size)
+      for (seed in 1..5) {
+        val shuffled = QuestionShuffler.shuffleOptions(original, Random(seed))
+        assertEquals(original.options.size, shuffled.optionExplanations.size)
+        assertEquals(original.options[original.correctIndex], shuffled.options[shuffled.correctIndex])
+        assertEquals(
+          original.optionExplanations[original.correctIndex],
+          shuffled.optionExplanations[shuffled.correctIndex],
+        )
+        shuffled.options.forEachIndexed { idx, optText ->
+          assertEquals(
+            "Option rationale drifted for ${original.id} (seed=$seed)",
+            originalPairs[optText],
+            shuffled.optionExplanations[idx],
+          )
+        }
+      }
+    }
   }
 }

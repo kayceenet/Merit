@@ -120,6 +120,7 @@ object CurriculumEntityMapper {
         masteryProject = envelope.masteryProject,
         cheatSheet = envelope.cheatSheet,
         externalResources = envelope.externalResources,
+        syllabusAlignment = envelope.syllabusAlignment,
       )
     return AcademyCurriculumEnricher.enrich(base)
   }
@@ -175,11 +176,20 @@ object CurriculumEntityMapper {
                       put("correctIndex", d.correctIndex)
                       put("hint", d.hint)
                       put("explanation", d.explanation)
+                      if (d.optionExplanations.isNotEmpty()) {
+                        put("optionExplanations", JSONArray(d.optionExplanations))
+                      }
                     }
                   )
                 }
               },
             )
+            if (c.keyDistinctions.isNotEmpty()) {
+              put("keyDistinctions", JSONArray(c.keyDistinctions))
+            }
+            if (c.examTestAngles.isNotEmpty()) {
+              put("examTestAngles", JSONArray(c.examTestAngles))
+            }
           }
         )
       }
@@ -201,6 +211,7 @@ object CurriculumEntityMapper {
               correctIndex = d.optInt("correctIndex", 0),
               hint = d.optString("hint", ""),
               explanation = d.optString("explanation", ""),
+              optionExplanations = jsonArrayToStrings(d.optJSONArray("optionExplanations")),
             )
           }
         ConceptBlock(
@@ -213,6 +224,8 @@ object CurriculumEntityMapper {
           recap = o.optString("recap", ""),
           animationKey = o.optString("animationKey", ""),
           microDrills = drills,
+          keyDistinctions = jsonArrayToStrings(o.optJSONArray("keyDistinctions")),
+          examTestAngles = jsonArrayToStrings(o.optJSONArray("examTestAngles")),
         )
       }
     }.getOrDefault(emptyList())
@@ -260,6 +273,7 @@ object CurriculumEntityMapper {
     val masteryProject: TopicMasteryProject? = null,
     val cheatSheet: TopicCheatSheet? = null,
     val externalResources: List<VerifiedExternalResource> = emptyList(),
+    val syllabusAlignment: SyllabusAlignment? = null,
   )
 
   private fun encodeScenarioEnvelope(lesson: Lesson): String =
@@ -387,6 +401,24 @@ object CurriculumEntityMapper {
           },
         )
       }
+      val sa = lesson.syllabusAlignment
+      if (sa != null) {
+        put(
+          "syllabusAlignment",
+          JSONObject().apply {
+            put("jambSection", sa.jambSection)
+            put("waecSection", sa.waecSection)
+            put("jambObjectives", JSONArray(sa.jambObjectives))
+            put("waecObjectives", JSONArray(sa.waecObjectives))
+            put("overlapSummary", sa.overlapSummary)
+            put("jambSpecificFocus", sa.jambSpecificFocus)
+            put("waecSpecificFocus", sa.waecSpecificFocus)
+            put("waecPracticalFocus", sa.waecPracticalFocus)
+            put("sourceReferences", JSONArray(sa.sourceReferences))
+            put("qualityStatus", sa.qualityStatus)
+          },
+        )
+      }
     }.toString()
 
   private fun decodeScenarioEnvelope(raw: String): ScenarioEnvelope =
@@ -486,6 +518,22 @@ object CurriculumEntityMapper {
             description = e.optString("description", ""),
           )
         }
+      val saObj = obj.optJSONObject("syllabusAlignment")
+      val syllabusAlignment =
+        saObj?.let {
+          SyllabusAlignment(
+            jambSection = it.optString("jambSection", ""),
+            waecSection = it.optString("waecSection", ""),
+            jambObjectives = jsonArrayToStrings(it.optJSONArray("jambObjectives")),
+            waecObjectives = jsonArrayToStrings(it.optJSONArray("waecObjectives")),
+            overlapSummary = it.optString("overlapSummary", ""),
+            jambSpecificFocus = it.optString("jambSpecificFocus", ""),
+            waecSpecificFocus = it.optString("waecSpecificFocus", ""),
+            waecPracticalFocus = it.optString("waecPracticalFocus", ""),
+            sourceReferences = jsonArrayToStrings(it.optJSONArray("sourceReferences")),
+            qualityStatus = it.optString("qualityStatus", "Verified (MeritPrep 2.0)"),
+          )
+        }
       ScenarioEnvelope(
         scenarios = scenarios,
         prerequisites = prerequisites,
@@ -496,6 +544,7 @@ object CurriculumEntityMapper {
         masteryProject = mp,
         cheatSheet = cs,
         externalResources = externalResources,
+        syllabusAlignment = syllabusAlignment,
       )
     }.getOrDefault(ScenarioEnvelope(emptyList()))
 
@@ -534,6 +583,10 @@ object CurriculumEntityMapper {
             put("remediationTip", q.remediationTip)
             put("passageText", q.passageText ?: JSONObject.NULL)
             put("diagramSpec", q.diagramSpec?.name ?: JSONObject.NULL)
+            if (q.optionExplanations.isNotEmpty()) {
+              put("optionExplanations", JSONArray(q.optionExplanations))
+            }
+            put("sourceBasis", q.sourceBasis)
           }
         )
       }
@@ -571,6 +624,8 @@ object CurriculumEntityMapper {
               if (passage == null || passage == JSONObject.NULL) CurriculumCatalog.passageForEntityId(qId)
               else passage.toString(),
             diagramSpec = parsedSpec,
+            optionExplanations = jsonArrayToStrings(o.optJSONArray("optionExplanations")),
+            sourceBasis = o.optString("sourceBasis", "Original exam-style practice item"),
           )
         )
       }

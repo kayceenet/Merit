@@ -94,7 +94,9 @@ private fun resolveSectionMode(
 ): SectionVisualMode {
   val h = heading.lowercase()
   return when {
-    "micrometer" in h || "vernier" in h || "zero error" in h || "fundamental" in h || "dimension" in h ->
+    "micrometer" in h || "vernier" in h || "zero error" in h || "fundamental" in h || "dimension" in h ||
+      "metric prefix" in h || "uncertainty" in h || "significant figure" in h || "parallax" in h ||
+      (labType == PracticalLabType.MEASUREMENT_VECTOR_LAB && ("measuring" in h || "mass" in h || "error" in h)) ->
       SectionVisualMode.MICROMETER_VERNIER
     "vector" in h || "parallelogram" in h || "river" in h || "equilibrant" in h ->
       SectionVisualMode.VECTOR_COMPONENTS

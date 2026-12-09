@@ -8,13 +8,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.curriculum.PracticalLabType
 import com.example.data.curriculum.VerifiedResourceCatalog
 import com.example.ui.components.ConceptSectionAnimationCard
+import com.example.ui.components.OptionRationalesBreakdown
+import com.example.ui.components.SyllabusAlignmentCard
 import com.example.ui.labs.GamifiedVirtualLab
 import com.example.ui.labs.PracticalLabWorkspace
 import com.example.ui.theme.MeritPrepTheme
@@ -123,5 +127,136 @@ class GamifiedLabAndConceptUiTest {
     }
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("lab_mode_bench").assertIsDisplayed()
+  }
+
+  @Test
+  fun `syllabus alignment card expands on tap and option rationales breakdown renders clearly`() {
+    val phys01 = CurriculumCatalog.lessonById("phys_01_units")!!
+    val alignment = requireNotNull(phys01.syllabusAlignment)
+    val firstDrill = phys01.concepts.first().microDrills.first()
+
+    composeTestRule.setContent {
+      MeritPrepTheme(darkTheme = false, dynamicColor = false) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          SyllabusAlignmentCard(lessonId = phys01.id, alignment = alignment)
+          OptionRationalesBreakdown(
+            options = firstDrill.options,
+            correctIndex = firstDrill.correctIndex,
+            optionExplanations = firstDrill.optionExplanations,
+            selectedIndex = (firstDrill.correctIndex + 1) % firstDrill.options.size,
+          )
+        }
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithText("WHY EACH OPTION IS RIGHT OR WRONG").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("syllabus_alignment_toggle").performScrollTo().assertIsDisplayed().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithText("JAMB UTME OBJECTIVES").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithText("WAEC WASSCE OBJECTIVES").performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
+  fun `dual measurement scale lab switches between micrometer vernier and closed-jaw zero check`() {
+    val phys01 = CurriculumCatalog.lessonById("phys_01_units")!!
+    composeTestRule.setContent {
+      MeritPrepTheme(darkTheme = false, dynamicColor = false) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          PracticalLabWorkspace(
+            lessonId = phys01.id,
+            labType = PracticalLabType.MEASUREMENT_VECTOR_LAB,
+            labBrief = phys01.labBrief,
+            externalResources = emptyList(),
+          )
+        }
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("lab_mode_micrometer").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("micrometer_scale_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("lab_toggle_zero_check").performScrollTo().assertIsDisplayed().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("micrometer_scale_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("lab_mode_vernier").performScrollTo().assertIsDisplayed().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vernier_scale_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("lab_toggle_zero_check").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vernier_scale_canvas").performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
+  fun `three-mode vector resolution lab switches parallelogram resolution and river crossing cleanly`() {
+    val phys02 = CurriculumCatalog.lessonById("phys_02_vectors")!!
+    composeTestRule.setContent {
+      MeritPrepTheme(darkTheme = false, dynamicColor = false) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          PracticalLabWorkspace(
+            lessonId = phys02.id,
+            labType = PracticalLabType.MEASUREMENT_VECTOR_LAB,
+            labBrief = phys02.labBrief,
+            externalResources = emptyList(),
+          )
+        }
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vec_lab_mode_parallelogram").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("vec_lab_parallelogram_canvas").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("vec_lab_toggle_equilibrant").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vec_lab_parallelogram_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("vec_lab_mode_resolve").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vec_lab_resolve_canvas").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("vec_lab_toggle_ref_axis").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vec_lab_resolve_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("vec_lab_mode_river").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vec_lab_river_canvas").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("vec_lab_toggle_river_mode").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("vec_lab_river_canvas").performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
+  fun `three-mode kinematics projectile lab switches projectile vt graph and cliff drop cleanly`() {
+    val phys03 = CurriculumCatalog.lessonById("phys_03_kinematics")!!
+    composeTestRule.setContent {
+      MeritPrepTheme(darkTheme = false, dynamicColor = false) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          PracticalLabWorkspace(
+            lessonId = phys03.id,
+            labType = PracticalLabType.PROJECTILE_KINEMATICS,
+            labBrief = phys03.labBrief,
+            externalResources = emptyList(),
+          )
+        }
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("kin_lab_mode_projectile").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("kin_lab_projectile_canvas").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("kin_lab_toggle_complement").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("kin_lab_projectile_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("kin_lab_mode_vt_graph").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("kin_lab_vt_canvas").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("kin_lab_mode_cliff").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("kin_lab_cliff_canvas").performScrollTo().assertIsDisplayed()
   }
 }

@@ -556,7 +556,7 @@ class MeritPrepViewModel(
         }
       if (questions.isEmpty()) {
         _cbtState.update { it.copy(isLoadingQuestions = false) }
-        _statusMessage.value = "No past questions found for this track."
+        _statusMessage.value = "No exam-style practice questions found for this track."
         return@launch
       }
       val pickedIds = questions.map { it.id }.toSet()

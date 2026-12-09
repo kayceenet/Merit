@@ -111,10 +111,13 @@ import com.example.ui.components.DisplaySettingsDialog
 import com.example.ui.components.EquationDisplayCard
 import com.example.ui.components.LessonSpeechFormatter
 import com.example.ui.components.LessonTtsController
+import com.example.ui.components.OptionRationalesBreakdown
 import com.example.ui.components.QuestionDiagramCard
 import com.example.ui.components.ScientificCalculatorSheet
 import com.example.ui.components.ScientificText
+import com.example.ui.components.StructuredConceptListCard
 import com.example.ui.components.StudioActionTile
+import com.example.ui.components.SyllabusAlignmentCard
 import com.example.ui.components.TopRightMenuButton
 import com.example.ui.components.rememberLessonTtsController
 import com.example.ui.labs.PracticalLabWorkspace
@@ -905,6 +908,9 @@ private fun LessonPillarBody(
 
     when (selectedPillar) {
       LessonPillar.CONCEPT -> {
+        lesson.syllabusAlignment?.let { alignment ->
+          SyllabusAlignmentCard(lessonId = lesson.id, alignment = alignment)
+        }
         if (lesson.prerequisites.isNotEmpty() || lesson.dependencySummary.isNotBlank()) {
           Column(
             modifier =
@@ -1126,6 +1132,26 @@ private fun LessonPillarBody(
                 onSaveFormula = { savedFormula ->
                   onSaveNote("${lesson.title.take(26)} — ${block.heading.take(24)}", savedFormula)
                 },
+              )
+            }
+            if (block.keyDistinctions.isNotEmpty()) {
+              StructuredConceptListCard(
+                heading = "KEY CLASSIFICATIONS, RULES & EXCEPTIONS",
+                items = block.keyDistinctions,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                headingColor = MaterialTheme.colorScheme.primary,
+                textColor = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+            if (block.examTestAngles.isNotEmpty()) {
+              StructuredConceptListCard(
+                heading = "HOW EXAMINERS TEST THIS",
+                items = block.examTestAngles,
+                containerColor = MaterialTheme.colorScheme.background,
+                borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
+                headingColor = MaterialTheme.colorScheme.secondary,
+                textColor = MaterialTheme.colorScheme.onSurface,
               )
             }
             if (block.microDrills.isNotEmpty()) {
@@ -2510,6 +2536,21 @@ private fun InlineExerciseSection(
                   fontWeight = FontWeight.Bold,
                 )
               }
+              if (q.optionExplanations.size == q.options.size) {
+                OptionRationalesBreakdown(
+                  options = q.options,
+                  correctIndex = q.correctIndex,
+                  optionExplanations = q.optionExplanations,
+                  selectedIndex = chosen,
+                  modifier = Modifier.padding(top = 6.dp),
+                )
+              }
+              Text(
+                text = q.sourceBasis,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+              )
             }
           }
         }
@@ -2820,17 +2861,27 @@ private fun ConceptMicroDrillCard(
     }
 
     AnimatedVisibility(visible = answered) {
-      Surface(
-        color = if (isCorrect) semantics.successContainer else MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(9.dp),
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        ScientificText(
-          text = (if (isCorrect) "Correct — " else "Review — ") + drill.explanation,
-          style = MaterialTheme.typography.bodySmall,
-          color = if (isCorrect) semantics.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
-          modifier = Modifier.padding(9.dp),
-        )
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(
+          color = if (isCorrect) semantics.successContainer else MaterialTheme.colorScheme.errorContainer,
+          shape = RoundedCornerShape(9.dp),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          ScientificText(
+            text = (if (isCorrect) "Correct — " else "Review — ") + drill.explanation,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isCorrect) semantics.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(9.dp),
+          )
+        }
+        if (drill.optionExplanations.size == drill.options.size) {
+          OptionRationalesBreakdown(
+            options = drill.options,
+            correctIndex = drill.correctIndex,
+            optionExplanations = drill.optionExplanations,
+            selectedIndex = selectedOption,
+          )
+        }
       }
     }
   }

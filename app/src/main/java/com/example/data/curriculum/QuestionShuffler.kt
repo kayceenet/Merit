@@ -18,9 +18,16 @@ object QuestionShuffler {
     }
     val indexed = question.options.mapIndexed { idx, text -> idx to text }.shuffled(random)
     val updatedCorrectIndex = indexed.indexOfFirst { it.first == question.correctIndex }.coerceAtLeast(0)
+    val updatedExplanations =
+      if (question.optionExplanations.size == question.options.size) {
+        indexed.map { question.optionExplanations[it.first] }
+      } else {
+        question.optionExplanations
+      }
     return question.copy(
       options = indexed.map { it.second },
       correctIndex = updatedCorrectIndex,
+      optionExplanations = updatedExplanations,
     )
   }
 

@@ -487,6 +487,7 @@ object AcademyCurriculumEnricher {
       waecMarkingScheme = q.waecMarkingScheme?.let { sanitizeText(it, lessonId) },
       cognitiveLevel = cogLevel,
       remediationTip = editorialStandardize(remediation, lessonId),
+      optionExplanations = q.optionExplanations.map { sanitizeText(it, lessonId) },
     )
   }
 
@@ -633,23 +634,20 @@ object AcademyCurriculumEnricher {
             else -> Triple(null, null, null)
           }
         val mech =
-          sec4or5Footer.first?.takeIf { it.isNotBlank() }
-            ?: block.mechanismWhyHow.ifBlank {
-              spec?.mechanismNotes?.getOrNull(idx)
-                ?: "Underlying mechanism: examine how each physical or formal variable interacts before applying shortcuts."
-            }
+          block.mechanismWhyHow.takeIf { it.isNotBlank() }
+            ?: sec4or5Footer.first?.takeIf { it.isNotBlank() }
+            ?: spec?.mechanismNotes?.getOrNull(idx)
+            ?: "Underlying mechanism: examine how each physical or formal variable interacts before applying shortcuts."
         val intel =
-          sec4or5Footer.second?.takeIf { it.isNotBlank() }
-            ?: block.examIntelligence.ifBlank {
-              spec?.examIntelligenceNotes?.getOrNull(idx)
-                ?: "JAMB tests rapid conceptual discrimination; WAEC/NECO award method marks for stating governing rules, clean substitutions, and accurate units."
-            }
+          block.examIntelligence.takeIf { it.isNotBlank() }
+            ?: sec4or5Footer.second?.takeIf { it.isNotBlank() }
+            ?: spec?.examIntelligenceNotes?.getOrNull(idx)
+            ?: "JAMB tests rapid conceptual discrimination; WAEC/NECO award method marks for stating governing rules, clean substitutions, and accurate units."
         val recap =
-          sec4or5Footer.third?.takeIf { it.isNotBlank() }
-            ?: block.recap.ifBlank {
-              spec?.recaps?.getOrNull(idx)
-                ?: "Checkpoint: summarize '${block.heading.replace(Regex("""^\d+\.\s+"""), "").trim()}' clearly in your own words."
-            }
+          block.recap.takeIf { it.isNotBlank() }
+            ?: sec4or5Footer.third?.takeIf { it.isNotBlank() }
+            ?: spec?.recaps?.getOrNull(idx)
+            ?: "Checkpoint: summarize '${block.heading.replace(Regex("""^\d+\.\s+"""), "").trim()}' clearly in your own words."
         block.copy(
           heading = block.heading.replace(Regex("""^\d+\.\s+"""), "").trim(),
           explanation = editorialStandardize(block.explanation, lesson.id),
@@ -657,6 +655,8 @@ object AcademyCurriculumEnricher {
           mechanismWhyHow = editorialStandardize(mech, lesson.id),
           examIntelligence = editorialStandardize(intel, lesson.id),
           recap = editorialStandardize(recap, lesson.id),
+          keyDistinctions = block.keyDistinctions.map { editorialStandardize(it, lesson.id) },
+          examTestAngles = block.examTestAngles.map { editorialStandardize(it, lesson.id) },
         )
       }
 
@@ -700,21 +700,25 @@ object AcademyCurriculumEnricher {
         .toSet()
 
     val exhaustiveExtras =
-      TopicExhaustiveSections.extraFor(lesson.id)
-        .filter { blk ->
-          val cleanHeading = blk.heading.replace(Regex("""^\d+\.\s+"""), "").trim().lowercase()
-          cleanHeading !in existingHeadings
-        }
-        .map { blk ->
-          blk.copy(
-            heading = blk.heading.replace(Regex("""^\d+\.\s+"""), "").trim(),
-            explanation = editorialStandardize(blk.explanation, lesson.id),
-            examTip = editorialStandardize(blk.examTip, lesson.id),
-            mechanismWhyHow = editorialStandardize(blk.mechanismWhyHow, lesson.id),
-            examIntelligence = editorialStandardize(blk.examIntelligence, lesson.id),
-            recap = editorialStandardize(blk.recap, lesson.id),
-          )
-        }
+      if (lesson.syllabusAlignment != null && enrichedBaseConcepts.size > 5) {
+        emptyList()
+      } else {
+        TopicExhaustiveSections.extraFor(lesson.id)
+          .filter { blk ->
+            val cleanHeading = blk.heading.replace(Regex("""^\d+\.\s+"""), "").trim().lowercase()
+            cleanHeading !in existingHeadings
+          }
+          .map { blk ->
+            blk.copy(
+              heading = blk.heading.replace(Regex("""^\d+\.\s+"""), "").trim(),
+              explanation = editorialStandardize(blk.explanation, lesson.id),
+              examTip = editorialStandardize(blk.examTip, lesson.id),
+              mechanismWhyHow = editorialStandardize(blk.mechanismWhyHow, lesson.id),
+              examIntelligence = editorialStandardize(blk.examIntelligence, lesson.id),
+              recap = editorialStandardize(blk.recap, lesson.id),
+            )
+          }
+      }
 
     val combinedConcepts =
       (enrichedBaseConcepts + topicPackExtras + exhaustiveExtras).mapIndexed { finalIdx, blk ->
