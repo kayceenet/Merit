@@ -373,19 +373,19 @@ object GamifiedLabChallenges {
           ),
           console(
             id = "em_2",
-            title = "Digital Gate Alarm Interlock",
-            scenario = "A vault alarm triggers HIGH (1) ONLY when Door Sensor A = 0 AND Override Key B = 1 using Inverter + AND logic.",
-            objective = "Select the single logic gate whose output equals 1 only when BOTH inputs equal 1, then identify its active output for (A=1, B=1).",
-            cALabel = "Gate Chip", cAOptions = listOf("AND", "OR", "NAND", "XOR"),
-            cBLabel = "Output for (1, 1)", cBOptions = listOf("0 (LOW)", "1 (HIGH)"),
-            cAIdx = 0, cBIdx = 1,
+            title = "Series RLC Resonance Lock",
+            scenario = "An FM radio tuning loop contains R = 20 Ω, L, and variable capacitor C tuned until inductive and capacitive reactances balance.",
+            objective = "Select the exact reactance balance condition at resonance f₀ and the resulting series impedance Z.",
+            cALabel = "Reactances", cAOptions = listOf("X_L = X_C", "X_L > X_C", "X_L < X_C", "X_L = 0"),
+            cBLabel = "Circuit Impedance Z", cBOptions = listOf("Z = R (min)", "Z = R + X_L (max)"),
+            cAIdx = 0, cBIdx = 0,
             preview = { a, b ->
-              val g = listOf("AND", "OR", "NAND", "XOR")[a]
-              val out = if (b == 1) "HIGH (1)" else "LOW (0)"
-              "Simulated Circuit: $g Gate tested at truth output → $out"
+              val cond = listOf("X_L = X_C", "X_L > X_C", "X_L < X_C", "X_L = 0")[a]
+              val zTxt = if (b == 0) "Z = R (Minimum, I_max)" else "Z = R + X_L (High)"
+              "RLC Bench Check: $cond → $zTxt"
             },
-            hint = "AND outputs 1 iff both inputs equal 1; NAND and XOR output 0 for (1, 1).",
-            explanation = "An AND gate produces HIGH (1) exclusively when every input pin is HIGH (1).",
+            hint = "At resonance f₀ = 1/(2π√LC), X_L and X_C cancel completely so Z = √(R² + 0) = R!",
+            explanation = "At series resonance X_L = X_C, leaving minimum impedance Z = R, peak current, and unity power factor (cos φ = 1).",
           ),
           slider(
             id = "em_3",

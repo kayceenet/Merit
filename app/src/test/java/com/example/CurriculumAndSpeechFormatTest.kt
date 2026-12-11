@@ -390,6 +390,260 @@ class CurriculumAndSpeechFormatTest {
       "Expected phys_04_newton_equilibrium to include MOMENTS_BEAM_BALANCE diagram item",
       phys04.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.MOMENTS_BEAM_BALANCE },
     )
+
+    val phys05 = verifiedById.getValue("phys_05_work_machines")
+    assertEquals(7, phys05.concepts.size)
+    assertEquals(14, phys05.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys05.exercises.size)
+    assertEquals(5, phys05.workedExamples.size)
+    assertTrue(
+      "Expected phys_05_work_machines to include PULLEY_INCLINE_MACHINE diagram item",
+      phys05.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.PULLEY_INCLINE_MACHINE },
+    )
+
+    val phys06 = verifiedById.getValue("phys_06_shm_circular")
+    assertEquals(7, phys06.concepts.size)
+    assertEquals(14, phys06.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys06.exercises.size)
+    assertEquals(5, phys06.workedExamples.size)
+    assertTrue(
+      "Expected phys_06_shm_circular to include PENDULUM_SHM_ENERGY diagram item",
+      phys06.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.PENDULUM_SHM_ENERGY },
+    )
+
+    val phys07 = verifiedById.getValue("phys_07_fluids_elasticity")
+    assertEquals(7, phys07.concepts.size)
+    assertEquals(14, phys07.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys07.exercises.size)
+    assertEquals(5, phys07.workedExamples.size)
+    assertTrue(
+      "Expected phys_07_fluids_elasticity to include ARCHIMEDES_SPRING_BALANCE diagram item",
+      phys07.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.ARCHIMEDES_SPRING_BALANCE },
+    )
+
+    val phys08 = verifiedById.getValue("phys_08_heat_expansion")
+    assertEquals(7, phys08.concepts.size)
+    assertEquals(14, phys08.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys08.exercises.size)
+    assertEquals(5, phys08.workedExamples.size)
+    assertTrue(
+      "Expected phys_08_heat_expansion to include CHARLES_LAW_GRAPH diagram item",
+      phys08.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.CHARLES_LAW_GRAPH },
+    )
+
+    val phys09 = verifiedById.getValue("phys_09_calorimetry_heat_transfer")
+    assertEquals(7, phys09.concepts.size)
+    assertEquals(14, phys09.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys09.exercises.size)
+    assertEquals(5, phys09.workedExamples.size)
+    assertTrue(
+      "Expected phys_09_calorimetry_heat_transfer to include HEATING_CURVE_LATENT diagram item",
+      phys09.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.HEATING_CURVE_LATENT },
+    )
+
+    val phys10 = verifiedById.getValue("phys_10_waves_sound")
+    assertEquals(7, phys10.concepts.size)
+    assertEquals(14, phys10.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys10.exercises.size)
+    assertEquals(5, phys10.workedExamples.size)
+    assertTrue(
+      "Expected phys_10_waves_sound to include STANDING_WAVE_PIPE diagram item",
+      phys10.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.STANDING_WAVE_PIPE },
+    )
+
+    val phys11 = verifiedById.getValue("phys_11_optics_lenses")
+    assertEquals(7, phys11.concepts.size)
+    assertEquals(14, phys11.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys11.exercises.size)
+    assertEquals(5, phys11.workedExamples.size)
+    assertTrue(
+      "Expected phys_11_optics_lenses to include CONVEX_LENS_RAYS diagram item",
+      phys11.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.CONVEX_LENS_RAYS },
+    )
+    assertTrue(
+      "Expected phys_11_optics_lenses to include GLASS_PRISM_DEVIATION diagram item",
+      phys11.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.GLASS_PRISM_DEVIATION },
+    )
+
+    val phys12 = verifiedById.getValue("phys_12_electrostatics_capacitors")
+    assertEquals(7, phys12.concepts.size)
+    assertEquals(14, phys12.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys12.exercises.size)
+    assertEquals(5, phys12.workedExamples.size)
+    assertTrue(
+      "Expected phys_12_electrostatics_capacitors to include CAPACITOR_MIXED_NETWORK diagram item",
+      phys12.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.CAPACITOR_MIXED_NETWORK },
+    )
+
+    val phys13 = verifiedById.getValue("phys_13_circuits_emf")
+    assertEquals(7, phys13.concepts.size)
+    assertEquals(14, phys13.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys13.exercises.size)
+    assertEquals(5, phys13.workedExamples.size)
+    assertTrue(
+      "Expected phys_13_circuits_emf to include CIRCUIT_INTERNAL_RESISTANCE diagram item",
+      phys13.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.CIRCUIT_INTERNAL_RESISTANCE },
+    )
+
+    val phys14 = verifiedById.getValue("phys_14_em_ac")
+    assertEquals(7, phys14.concepts.size)
+    assertEquals(14, phys14.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys14.exercises.size)
+    assertEquals(5, phys14.workedExamples.size)
+    assertTrue(
+      "Expected phys_14_em_ac to include RLC_SERIES_AC_CIRCUIT diagram item",
+      phys14.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.RLC_SERIES_AC_CIRCUIT },
+    )
+
+    val phys15 = verifiedById.getValue("phys_15_quantum_electronics")
+    assertEquals(7, phys15.concepts.size)
+    assertEquals(14, phys15.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys15.exercises.size)
+    assertEquals(5, phys15.workedExamples.size)
+    assertTrue(
+      "Expected phys_15_quantum_electronics to include PHOTOELECTRIC_THRESHOLD_GRAPH diagram item",
+      phys15.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.PHOTOELECTRIC_THRESHOLD_GRAPH },
+    )
+
+    val phys16 = verifiedById.getValue("phys_16_nuclear")
+    assertEquals(7, phys16.concepts.size)
+    assertEquals(14, phys16.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, phys16.exercises.size)
+    assertEquals(5, phys16.workedExamples.size)
+    assertTrue(
+      "Expected phys_16_nuclear to include HALF_LIFE_DECAY_CURVE diagram item",
+      phys16.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.HALF_LIFE_DECAY_CURVE },
+    )
+
+    val math01 = verifiedById.getValue("math_01_bases_modular")
+    assertEquals(7, math01.concepts.size)
+    assertEquals(14, math01.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math01.exercises.size)
+    assertEquals(5, math01.workedExamples.size)
+    assertTrue(
+      "Expected math_01_bases_modular to include MODULAR_CLOCK_CAYLEY_WHEEL diagram item",
+      math01.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.MODULAR_CLOCK_CAYLEY_WHEEL },
+    )
+
+    val math02 = verifiedById.getValue("math_02_indices_logs_surds")
+    assertEquals(7, math02.concepts.size)
+    assertEquals(14, math02.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math02.exercises.size)
+    assertEquals(5, math02.workedExamples.size)
+    assertTrue(
+      "Expected math_02_indices_logs_surds to include EXPONENTIAL_LOG_INVERSE_GRAPH diagram item",
+      math02.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.EXPONENTIAL_LOG_INVERSE_GRAPH },
+    )
+
+    val math03 = verifiedById.getValue("math_03_sets_venn_functions")
+    assertEquals(7, math03.concepts.size)
+    assertEquals(14, math03.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math03.exercises.size)
+    assertEquals(5, math03.workedExamples.size)
+    assertTrue(
+      "Expected math_03_sets_venn_functions to include THREE_SET_VENN_DIAGRAM diagram item",
+      math03.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.THREE_SET_VENN_DIAGRAM },
+    )
+
+    val math04 = verifiedById.getValue("math_04_linear_variation_ineq")
+    assertEquals(7, math04.concepts.size)
+    assertEquals(14, math04.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math04.exercises.size)
+    assertEquals(5, math04.workedExamples.size)
+    assertTrue(
+      "Expected math_04_linear_variation_ineq to include LINEAR_PROGRAMMING_FEASIBLE diagram item",
+      math04.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.LINEAR_PROGRAMMING_FEASIBLE },
+    )
+
+    val math05 = verifiedById.getValue("math_05_quadratics_polynomials")
+    assertEquals(7, math05.concepts.size)
+    assertEquals(14, math05.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math05.exercises.size)
+    assertEquals(5, math05.workedExamples.size)
+    assertTrue(
+      "Expected math_05_quadratics_polynomials to include PARABOLA_INTERSECTION_LINE diagram item",
+      math05.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.PARABOLA_INTERSECTION_LINE },
+    )
+
+    val math06 = verifiedById.getValue("math_06_sequences_binary")
+    assertEquals(7, math06.concepts.size)
+    assertEquals(14, math06.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math06.exercises.size)
+    assertEquals(5, math06.workedExamples.size)
+    assertTrue(
+      "Expected math_06_sequences_binary to include GP_CONVERGENCE_AND_CAYLEY diagram item",
+      math06.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.GP_CONVERGENCE_AND_CAYLEY },
+    )
+
+    val math07 = verifiedById.getValue("math_07_matrices_determinants")
+    assertEquals(7, math07.concepts.size)
+    assertEquals(14, math07.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math07.exercises.size)
+    assertEquals(5, math07.workedExamples.size)
+    assertTrue(
+      "Expected math_07_matrices_determinants to include MATRIX_AREA_TRANSFORMATION diagram item",
+      math07.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.MATRIX_AREA_TRANSFORMATION },
+    )
+
+    val math08 = verifiedById.getValue("math_08_polygons_parallels")
+    assertEquals(7, math08.concepts.size)
+    assertEquals(14, math08.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math08.exercises.size)
+    assertEquals(5, math08.workedExamples.size)
+    assertTrue(
+      "Expected math_08_polygons_parallels to include SIMILAR_TRIANGLE_PARALLEL_BASE diagram item",
+      math08.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.SIMILAR_TRIANGLE_PARALLEL_BASE },
+    )
+
+    val math09 = verifiedById.getValue("math_09_circle_theorems_loci")
+    assertEquals(7, math09.concepts.size)
+    assertEquals(14, math09.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math09.exercises.size)
+    assertEquals(5, math09.workedExamples.size)
+    assertTrue(
+      "Expected math_09_circle_theorems_loci to include ALTERNATE_SEGMENT_AND_SECANT diagram item",
+      math09.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.ALTERNATE_SEGMENT_AND_SECANT },
+    )
+
+    val math10 = verifiedById.getValue("math_10_mensuration_3d")
+    assertEquals(7, math10.concepts.size)
+    assertEquals(14, math10.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math10.exercises.size)
+    assertEquals(5, math10.workedExamples.size)
+    assertTrue(
+      "Expected math_10_mensuration_3d to include FRUSTUM_BUCKET_SLANT diagram item",
+      math10.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.FRUSTUM_BUCKET_SLANT },
+    )
+
+    val math11 = verifiedById.getValue("math_11_trig_bearings")
+    assertEquals(7, math11.concepts.size)
+    assertEquals(14, math11.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math11.exercises.size)
+    assertEquals(5, math11.workedExamples.size)
+    assertTrue(
+      "Expected math_11_trig_bearings to include BEARINGS_TWO_LEG_TRIANGLE diagram item",
+      math11.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.BEARINGS_TWO_LEG_TRIANGLE },
+    )
+
+    val math12 = verifiedById.getValue("math_12_coordinate_geometry")
+    assertEquals(7, math12.concepts.size)
+    assertEquals(14, math12.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math12.exercises.size)
+    assertEquals(5, math12.workedExamples.size)
+    assertTrue(
+      "Expected math_12_coordinate_geometry to include COORDINATE_CIRCLE_TANGENT_LINE diagram item",
+      math12.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.COORDINATE_CIRCLE_TANGENT_LINE },
+    )
+
+    val math13 = verifiedById.getValue("math_13_calculus")
+    assertEquals(7, math13.concepts.size)
+    assertEquals(14, math13.concepts.sumOf { it.microDrills.size })
+    assertEquals(12, math13.exercises.size)
+    assertEquals(5, math13.workedExamples.size)
+    assertTrue(
+      "Expected math_13_calculus to include CALCULUS_AREA_TANGENT_CURVE diagram item",
+      math13.exercises.any { it.diagramSpec == com.example.data.curriculum.QuestionDiagramSpec.CALCULUS_AREA_TANGENT_CURVE },
+    )
   }
 
   @Test
@@ -398,7 +652,7 @@ class CurriculumAndSpeechFormatTest {
       CurriculumCatalog.tracks
         .flatMap { it.allLessons }
         .filter { it.syllabusAlignment != null }
-    assertTrue(verifiedLessons.size >= 4)
+    assertTrue(verifiedLessons.size >= 29)
     verifiedLessons.flatMap { it.exercises }.forEach { original ->
       val originalPairs = original.options.zip(original.optionExplanations).toMap()
       assertEquals(original.options.size, originalPairs.size)
